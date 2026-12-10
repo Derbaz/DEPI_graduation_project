@@ -1,0 +1,44 @@
+# Byte-compiled / cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Virtual environments & Node/Firebase caches
+.venv/
+venv/
+env/
+node_modules/
+.firebase/
+
+# Environment variables & local secrets
+.env
+.env.*
+!.env.example
+
+# Heavy raw datasets & >100MB full PyTorch checkpoints (trained via Colab GPU)
+data/raw/
+data/processed/
+models/xlm_roberta_ticket_classifier/
+*.pt
+*.pth
+*.safetensors
+*.faiss
+
+# Keep compact production inference artifacts (<25 MB each) tracked for out-of-the-box execution
+!models/tfidf_baseline.joblib
+!models/package_damage_onnx/
+!models/package_damage_onnx/model.onnx
+!models/package_damage_onnx/classes.json
+!web_public/models/
+!web_public/models/mobilevit.onnx
+!web_public/models/vision_head.json
+
+# OS / IDE & Private Study Notes
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*GUIDE_AR.md
+*Speaking_Script*
+*CheatSheet*
+*ابدا_من_هنا*

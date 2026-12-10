@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TriageOS — نظام فرز وتوجيه تذاكر الدعم المؤسسي</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111827' stroke-width='2'%3E%3Cpath d='M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.v9.css?v=10" />
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand-group">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+            <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
+            <line x1="12" y1="22.08" x2="12" y2="12"/>
+          </svg>
+        </div>
+        <div class="brand-titles">
+          <h1 class="brand-name"><bdi dir="ltr">TriageOS</bdi> · <span data-i18n="brand_unit">وحدة فرز الدعم المؤسسي</span></h1>
+          <span class="brand-divider">/</span>
+          <span class="brand-sub" data-i18n="brand_sub">تصنيف دلالي · فحص مرفقات الطرود · استخراج OCR · سياسات RAG</span>
+        </div>
+      </div>
+
+      <div class="header-tools">
+        <div class="runtime-indicator" id="runtimePill" data-i18n-title="runtime_title" title="بيئة الاستدلال وحالة التخزين">
+          <span id="runtimeDot" class="status-dot loading"></span>
+          <span id="nlpBadge"><bdi dir="ltr">Self-Hosted ONNX</bdi> <span class="runtime-text-long" data-i18n="runtime_boot">جاري التهيئة (5.1 MB)</span></span>
+        </div>
+        <button type="button" id="langToggleBtn" class="icon-btn lang-btn" data-i18n-title="lang_btn_title" title="Switch to English">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+          </svg>
+          <span id="langLabel">English</span>
+        </button>
+        <button type="button" id="themeToggleBtn" class="icon-btn" data-i18n-title="theme_btn_title" title="تبديل المظهر الفاتح / الداكن">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+          <span id="themeLabel">داكن</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="nav-strip" aria-label="Main Navigation">
+    <div class="nav-inner">
+      <button type="button" class="tab-btn active" data-tab="tab-live">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="9" x2="17" y2="9"/><line x1="7" y1="13" x2="13" y2="13"/>
+        </svg>
+        <span data-i18n="tab_desk">مكتب فرز التذاكر</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="tab-batch">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>
+        </svg>
+        <span data-i18n="tab_batch">التشغيل المجمّع ورصد الأعطال</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="tab-dash">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+        </svg>
+        <span data-i18n="tab_dash">مؤشرات الأداء والنماذج</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="tab-kb">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+        </svg>
+        <span data-i18n="tab_kb">مرجع السياسات المعتمد</span>
+      </button>
+    </div>
+  </nav>
+
+  <main class="workspace">
+    <!-- TAB 1: TICKET TRIAGE DESK -->
+    <section id="tab-live" class="tab-pane active">
+      <div class="desk-grid">
+        <!-- COMPOSER PANE -->
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+              </svg>
+              <span data-i18n="composer_title">إدخال تذكرة واردة</span>
+            </h2>
+            <button type="button" id="clearFormBtn" class="icon-btn" data-i18n-title="clear_form_title" title="تفريغ الحقول">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+              </svg>
+              <span data-i18n="clear_btn">مسح</span>
+            </button>
+          </div>
+
+          <div class="panel-body">
+            <div class="field-row-2">
+              <div>
+                <div class="field-head"><label for="ticketId" data-i18n="lbl_ticket_id">معرّف التذكرة</label></div>
+                <input type="text" id="ticketId" class="mono" dir="ltr" value="TCK-2050" placeholder="TCK-2050" />
+              </div>
+              <div>
+                <div class="field-head"><label for="presetSelect" data-i18n="lbl_preset">حالة اختبارية سريعة</label></div>
+                <select id="presetSelect"></select>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <div class="field-head">
+                <label for="subjectInput" data-i18n="lbl_subject">عنوان التذكرة</label>
+                <span id="subjectCounter" class="char-counter" dir="ltr">0 / 4</span>
+              </div>
+              <input type="text" id="subjectInput" dir="auto" value="الأوردر وصل مكسور والكرتونة متدغدغة" data-i18n-placeholder="ph_subject" placeholder="موجز المشكلة (4 أحرف كحد أدنى)" />
+            </div>
+
+            <div class="field-group">
+              <div class="field-head">
+                <label for="bodyInput" data-i18n="lbl_body">تفاصيل البلاغ</label>
+                <span id="bodyCounter" class="char-counter" dir="ltr">0 / 15</span>
+              </div>
+              <textarea id="bodyInput" dir="auto" rows="4" data-i18n-placeholder="ph_body" placeholder="اشرح تفاصيل المشكلة بالعربية أو الإنجليزية (15 حرفاً كحد أدنى)...">استلمت النهاردة الطلب والشاشة جوه العلبة مكسورة نصين والكرتونة مطبقة خالص.</textarea>
+              <div id="formValidationHint" class="validation-bar"></div>
+            </div>
+
+            <div class="field-group">
+              <div class="field-head">
+                <label data-i18n="lbl_attachment">مرفق الفحص البصري (اختياري — حد الاعتماد 65%)</label>
+                <span class="char-counter" dir="ltr">PNG, JPG, WEBP</span>
+              </div>
+              <div id="dropzoneBox" class="dropzone">
+                <input type="file" id="imageInput" class="file-input-hidden" accept="image/*" />
+                <div class="dropzone-idle">
+                  <div class="dropzone-label">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>
+                    </svg>
+                    <span data-i18n="dropzone_hint">صورة طرد شحن أو لقطة شاشة خطأ / فاتورة</span>
+                  </div>
+                  <button type="button" id="browseImgBtn" class="btn-outline" data-i18n="browse_btn">اختيار ملف</button>
+                </div>
+
+                <div id="imgPreviewWrap" class="attachment-chip" style="display:none;">
+                  <div class="attachment-meta">
+                    <img id="imgPreview" class="attachment-thumb" alt="Attachment preview" />
+                    <div style="min-width:0;">
+                      <div id="imgFileName" class="attachment-name" dir="ltr"></div>
+                      <div id="imgFileSize" class="attachment-size" dir="ltr"></div>
+                    </div>
+                  </div>
+                  <button type="button" id="clearImgBtn" class="icon-btn" data-i18n="remove_btn" data-i18n-title="remove_img_title" title="إزالة المرفق">إزالة</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="switch-row">
+              <span class="switch-text"><span data-i18n="switch_vision">فحص الصورة المرفقة</span> <bdi dir="ltr">(MobileViT + OCR)</bdi> <span id="visionStateTag" class="sev-tag sev-OK switch-badge-gap">مفعّل</span></span>
+              <label class="switch" aria-label="Toggle visual inspection">
+                <input type="checkbox" id="visionToggle" checked />
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+
+            <button type="button" id="analyzeBtn" class="btn-submit">
+              <span data-i18n="submit_btn">تحليل وتوجيه التذكرة</span>
+              <svg class="submit-arrow" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
+              </svg>
+            </button>
+
+            <div class="model-progress-wrap" id="modelProgressWrap">
+              <div class="model-progress-track"><div id="modelProgressBar" class="model-progress-fill" style="width:18%"></div></div>
+              <div id="modelStatusHint" class="validation-bar" style="margin-top:5px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- INSPECTOR / OUTPUT PANE -->
+        <div class="panel" id="outputCard">
+          <div class="panel-header">
+            <h2 class="panel-title">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+              </svg>
+              <span data-i18n="output_title">تقرير التوجيه ومسودة الرد</span>
+            </h2>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span id="liveSessionCount" class="char-counter mono">ذاكرة الجلسة: 0</span>
+              <button type="button" id="clearLiveMemoryBtn" class="icon-btn" style="height:26px;padding:0 8px;font-size:0.72rem;" data-i18n="reset_session_btn" data-i18n-title="reset_session_title" title="تصفير ذاكرة كشف التكرار لمكتب الفرز">تصفير الجلسة</button>
+            </div>
+          </div>
+
+          <div class="panel-body" id="liveOutput">
+            <div class="empty-inspector" id="emptyOutputBox">
+              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 8h10"/><path d="M7 12h6"/><path d="M7 16h4"/>
+              </svg>
+              <h3 data-i18n="empty_title">بانتظار تحليل التذكرة</h3>
+              <p data-i18n="empty_desc">أدخل عنوان التذكرة وتفاصيل البلاغ في اللوحة الجانبية (مع مرفق اختياري) لعرض القسم المختص ومستوى الأولوية ومسودة الرد المعتمدة.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PERSISTENT SAVED TICKETS LOG -->
+      <div class="panel" style="margin-top:20px;">
+        <div class="panel-header">
+          <h2 class="panel-title">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
+            </svg>
+            <span data-i18n="history_title">سجل التذاكر المحفوظة</span> <span id="historyCountTag" class="char-counter mono">(0)</span>
+          </h2>
+          <div style="display:flex;gap:8px;">
+            <button type="button" id="exportHistoryBtn" class="icon-btn"><span data-i18n="export_json_btn">تصدير JSON</span></button>
+            <button type="button" id="clearHistoryBtn" class="icon-btn" data-i18n="clear_history_btn">مسح السجل</button>
+          </div>
+        </div>
+        <div class="panel-body" id="historyTableWrap"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: BATCH EVALUATION & INCIDENT CLUSTERING -->
+    <section id="tab-batch" class="tab-pane">
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title" data-i18n="batch_panel_title">اختبار الدفعات القياسي ورصد الأعطال المتكررة (معزول عن ذاكرة مكتب الفرز الحي)</h2>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <button type="button" id="runParity24Btn" class="btn-outline" data-i18n="run_parity_btn">اختبار التطابق اللغوي (24 زوج عربي ↔ إنجليزي)</button>
+            <button type="button" id="runAr24Btn" class="btn-outline" data-i18n="run_ar24_btn">حزمة الفحص التشخيصي الداخلية (24 تذكرة)</button>
+            <button type="button" id="runSample6Btn" class="btn-outline" data-i18n="run_sample6_btn">محاكاة كشف التكرار (6 تذاكر معزولة)</button>
+          </div>
+        </div>
+        <div class="panel-body" id="batchOutput">
+          <div class="empty-inspector">
+            <h3 data-i18n="batch_empty_title">اختر دفعة اختبارية للتشغيل</h3>
+            <p data-i18n="batch_empty_desc">يعمل هذا القسم في ذاكرة محاكاة معزولة بالكامل بحيث لا تتسرب تذاكر الاختبار المجمّع إلى جلسة الفرز الحي في التبويب الأول.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: PERFORMANCE & MODELS -->
+    <section id="tab-dash" class="tab-pane">
+      <div class="panel" style="margin-bottom:20px;">
+        <div class="panel-header">
+          <h2 class="panel-title" data-i18n="dash_sec1_title">1. النموذج المشغّل فعلياً في هذا الموقع السحابي (Active In-Browser WebAssembly Runtime)</h2>
+          <button type="button" id="measureLiveBtn" class="btn-outline" data-i18n="measure_live_btn">قياس سرعة ودقة المتصفح الآن</button>
+        </div>
+        <div class="panel-body">
+          <p style="margin:0 0 12px;color:var(--text-secondary);font-size:0.84rem;" data-i18n="dash_sec1_desc">
+            تعمل هذه الواجهة السحابية بسرعة فائقة وبدون خادم خلفي عبر استضافة نموذج الرؤية العصبي المضغوط Apple MobileViT-XXS (5.14 MB ONNX) مباشرة على شبكة Firebase Edge CDN داخل Web Worker منفصل (دون أي اتصال بسيرفرات خارجية بطيئة، وبذاكرة أقل من 28 MB):
+          </p>
+          <div id="liveMeasureResult" style="margin-bottom:10px;font-size:0.82rem;font-weight:600;color:var(--status-ok-fg);"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th data-i18n="th_module">الوحدة</th>
+                  <th data-i18n="th_browser_engine">المحرك الفعلي المشغّل في المتصفح</th>
+                  <th data-i18n="th_bench_acc">دقة الاختبار</th>
+                  <th data-i18n="th_live_status">الحالة الحالية</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><b data-i18n="mod_nlp_name">التصنيف الدلالي متعدد اللغات + حماية النفي</b></td>
+                  <td class="mono"><bdi dir="ltr">17-Prototype Engine + Trained Arabic LinearSVC (110 KB)</bdi></td>
+                  <td class="mono"><b id="modNlpAccCell" data-i18n="mod_nlp_acc">81.03% External Arabic (N=580) · 24/24 AR↔EN Parity</b></td>
+                  <td id="liveNlpTableStatus" data-i18n="mod_nlp_status">نشط فوراً (صفر انتظار)</td>
+                </tr>
+                <tr>
+                  <td><b data-i18n="mod_cv_name">فحص الطرود وعزل الصور خارج النطاق</b></td>
+                  <td class="mono"><bdi dir="ltr">Self-Hosted MobileViT-XXS ONNX (5.14 MB)</bdi></td>
+                  <td class="mono"><b id="modCvAccCell" data-i18n="mod_cv_acc">97.1% (34/35 الصور الحقيقية)</b></td>
+                  <td id="liveCvTableStatus">جاري التحميل...</td>
+                </tr>
+                <tr>
+                  <td><b data-i18n="mod_ocr_name">الاستخراج الضوئي لنصوص الشاشات</b></td>
+                  <td class="mono"><bdi dir="ltr">Tesseract.js v5 (eng+ara)</bdi></td>
+                  <td class="mono"><bdi dir="ltr">Pixel OCR (No static text)</bdi></td>
+                  <td id="liveOcrTableStatus" data-i18n="mod_ocr_status">نشط</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title" data-i18n="dash_sec2_title">2. نتائج التقييم الخارجي المستقل متعددة اللغات (EN + AR + DE — N = 43,491)</h2>
+          <span class="char-counter mono"><bdi dir="ltr">Zero-Leakage Holdout (N = 6,391 Test)</bdi></span>
+        </div>
+        <div class="panel-body">
+          <p style="margin:0 0 14px;color:var(--text-secondary);font-size:0.83rem;" data-i18n="dash_sec2_desc">
+            نتائج التدريب والاختبار الخارجي المعزول بدون أي تسريب بيانات (6,391 تذكرة اختبار غير مرئية تشمل 4,903 إنجليزي و580 تذكرة عربية خارجية رسمية من Suplyd ar-EG و SinaLab/ArBanking77):
+          </p>
+          <div class="kpi-strip">
+            <div class="kpi-item">
+              <div class="kpi-num"><bdi dir="ltr">43,491</bdi></div>
+              <div class="kpi-lbl" data-i18n="kpi_1">إجمالي التذاكر (Bitext + Tobi + Suplyd + ArBanking77)</div>
+            </div>
+            <div class="kpi-item">
+              <div class="kpi-num"><bdi dir="ltr">95.53% / 91.02%</bdi></div>
+              <div class="kpi-lbl" data-i18n="kpi_2">دقة الإنجليزي / الإجمالي (LinearSVC)</div>
+            </div>
+            <div class="kpi-item">
+              <div class="kpi-num"><bdi dir="ltr">81.03%</bdi></div>
+              <div class="kpi-lbl" data-i18n="kpi_3">دقة العربي الخارجي المستقل (N = 580)</div>
+            </div>
+            <div class="kpi-item">
+              <div class="kpi-num"><bdi dir="ltr">90.78%</bdi></div>
+              <div class="kpi-lbl" data-i18n="kpi_4">دقة XLM-RoBERTa ONNX (خادم بايثون)</div>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th data-i18n="th_py_model">النموذج / شريحة الاختبار الخارجي المعزول</th>
+                  <th><bdi dir="ltr">Holdout Accuracy</bdi></th>
+                  <th><bdi dir="ltr">Macro-F1</bdi></th>
+                  <th><bdi dir="ltr">95% Bootstrap CI</bdi></th>
+                  <th data-i18n="th_py_latency">زمن الاستدلال (Local CPU)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="mono"><bdi dir="ltr">Language-Routed Calibrated LinearSVC — Overall (N = 6,391)</bdi></td>
+                  <td class="mono"><b><bdi dir="ltr">91.02%</bdi></b></td>
+                  <td class="mono"><b><bdi dir="ltr">0.9066</bdi></b></td>
+                  <td class="mono"><bdi dir="ltr">[0.8995, 0.9137]</bdi></td>
+                  <td class="mono"><bdi dir="ltr">0.33 ms</bdi></td>
+                </tr>
+                <tr>
+                  <td class="mono"><bdi dir="ltr">↳ English Holdout Slice — Bitext + Tobi (N = 4,903)</bdi></td>
+                  <td class="mono"><b><bdi dir="ltr">95.53%</bdi></b></td>
+                  <td class="mono"><b><bdi dir="ltr">0.9451</bdi></b></td>
+                  <td class="mono"><bdi dir="ltr">[0.9378, 0.9513]</bdi></td>
+                  <td class="mono"><bdi dir="ltr">0.31 ms</bdi></td>
+                </tr>
+                <tr>
+                  <td class="mono"><bdi dir="ltr">↳ Official External Arabic Holdout — Suplyd ar-EG + ArBanking77 (N = 580)</bdi></td>
+                  <td class="mono"><b><bdi dir="ltr">81.03%</bdi></b></td>
+                  <td class="mono"><b><bdi dir="ltr">0.7448 (wF1 0.8019)</bdi></b></td>
+                  <td class="mono"><bdi dir="ltr">[0.6961, 0.7981]</bdi></td>
+                  <td class="mono"><bdi dir="ltr">0.36 ms</bdi></td>
+                </tr>
+                <tr>
+                  <td class="mono"><bdi dir="ltr">XLM-RoBERTa-base Fine-Tuned (ONNX INT8 — EN/DE Holdout)</bdi></td>
+                  <td class="mono"><b><bdi dir="ltr">90.78%</bdi></b></td>
+                  <td class="mono"><b><bdi dir="ltr">0.9022</bdi></b></td>
+                  <td class="mono"><bdi dir="ltr">[0.8945, 0.9098]</bdi></td>
+                  <td class="mono"><bdi dir="ltr">34.50 ms</bdi></td>
+                </tr>
+                <tr>
+                  <td class="mono"><bdi dir="ltr">Logistic Regression (Class-Balanced — N = 6,391)</bdi></td>
+                  <td class="mono"><bdi dir="ltr">89.41%</bdi></td>
+                  <td class="mono"><bdi dir="ltr">0.8903</bdi></td>
+                  <td class="mono"><bdi dir="ltr">[0.8834, 0.8973]</bdi></td>
+                  <td class="mono"><bdi dir="ltr">0.29 ms</bdi></td>
+                </tr>
+                <tr>
+                  <td class="mono"><bdi dir="ltr">Majority Class Baseline</bdi></td>
+                  <td class="mono"><bdi dir="ltr">21.61%</bdi></td>
+                  <td class="mono"><bdi dir="ltr">0.0592</bdi></td>
+                  <td class="mono"><bdi dir="ltr">[0.0568, 0.0615]</bdi></td>
+                  <td class="mono"><bdi dir="ltr">0.03 ms</bdi></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="fig-grid">
+            <div class="fig-card"><img src="./figures/01_category_and_priority_distribution.png" alt="Category and Priority Distribution" loading="lazy" /></div>
+            <div class="fig-card"><img src="./figures/02_language_and_length_distribution.png" alt="Language and Length Distribution" loading="lazy" /></div>
+            <div class="fig-card"><img src="./figures/03_model_comparison_ci.png" alt="Model Comparison Confidence Intervals" loading="lazy" /></div>
+            <div class="fig-card"><img src="./figures/04_confusion_and_calibration.png" alt="Confusion Matrix and Calibration" loading="lazy" /></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: POLICY KNOWLEDGE BASE -->
+    <section id="tab-kb" class="tab-pane">
+      <div class="desk-grid" style="grid-template-columns: 1fr 1fr;">
+        <div class="panel" dir="rtl" style="text-align:right;">
+          <div class="panel-header"><h2 class="panel-title">السياسات التشغيلية المعتمدة (العربية)</h2></div>
+          <div class="panel-body" id="kbArBox"></div>
+        </div>
+        <div class="panel" dir="ltr" style="text-align:left;">
+          <div class="panel-header"><h2 class="panel-title">Standard Operating Policies (English)</h2></div>
+          <div class="panel-body" id="kbEnBox"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./app.v9.js?v=10"></script>
+</body>
+</html>

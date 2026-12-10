@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TriageOS v8 — DEPI Executive Presentation Deck</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #f4f5f7;
+      --bg-slide: #ffffff;
+      --bg-subtle: #f8f9fb;
+      --bg-muted: #eef0f4;
+      --border: #e2e5ec;
+      --border-strong: #cbd0dc;
+      --text-primary: #111318;
+      --text-secondary: #4a5060;
+      --text-tertiary: #767d8f;
+      --accent-ink: #18181b;
+      --accent-ink-fg: #ffffff;
+      --blue: #2563eb;
+      --green: #16a34a;
+      --green-bg: #f0fdf4;
+      --amber: #d97706;
+      --amber-bg: #fffbeb;
+      --red: #dc2626;
+      --red-bg: #fef2f2;
+      --font-sans: "IBM Plex Sans Arabic", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --shadow: 0 12px 32px rgba(15, 23, 42, 0.07);
+    }
+
+    html[dir="ltr"] {
+      --font-sans: "Inter", "IBM Plex Sans Arabic", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    [data-theme="dark"] {
+      --bg-canvas: #09090b;
+      --bg-slide: #111216;
+      --bg-subtle: #17181e;
+      --bg-muted: #20222a;
+      --border: #272934;
+      --border-strong: #393c4a;
+      --text-primary: #f4f4f6;
+      --text-secondary: #b4b8c5;
+      --text-tertiary: #7c8193;
+      --accent-ink: #f4f4f5;
+      --accent-ink-fg: #09090b;
+      --blue: #60a5fa;
+      --green: #4ade80;
+      --green-bg: rgba(22, 163, 74, 0.14);
+      --amber: #fbbf24;
+      --amber-bg: rgba(217, 119, 6, 0.14);
+      --red: #f87171;
+      --red-bg: rgba(220, 38, 38, 0.14);
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100vh;
+      overflow: hidden;
+      font-family: var(--font-sans);
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+    }
+    bdi { unicode-bidi: isolate; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+    /* Top Chrome Bar */
+    .topbar {
+      height: 50px;
+      background: var(--bg-slide);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      gap: 14px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 0.88rem;
+    }
+    .brand-box {
+      width: 24px;
+      height: 24px;
+      border-radius: 5px;
+      background: var(--accent-ink);
+      color: var(--accent-ink-fg);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .ctrl-btn, .slide-select {
+      height: 30px;
+      padding: 0 11px;
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 0.77rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: border-color 0.12s, background 0.12s;
+    }
+    .ctrl-btn:hover, .slide-select:hover {
+      border-color: var(--border-strong);
+      background: var(--bg-muted);
+    }
+    .ctrl-btn.primary {
+      background: var(--accent-ink);
+      color: var(--accent-ink-fg);
+      border-color: transparent;
+    }
+
+    /* Stage & Slide */
+    .stage {
+      height: calc(100vh - 96px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px 28px;
+    }
+    .slide-card {
+      width: 100%;
+      max-width: 1360px;
+      height: 100%;
+      background: var(--bg-slide);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      padding: 32px 42px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow-y: auto;
+    }
+
+    .slide-head {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+    }
+    .sec-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: var(--bg-muted);
+      border: 1px solid var(--border);
+      padding: 3px 10px;
+      border-radius: 4px;
+      margin-bottom: 8px;
+    }
+    .slide-title {
+      font-size: 1.75rem;
+      font-weight: 800;
+      line-height: 1.3;
+      color: var(--text-primary);
+    }
+    .slide-sub {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: var(--text-tertiary);
+      margin-top: 4px;
+    }
+
+    .hero-title {
+      font-size: 2.45rem;
+      font-weight: 800;
+      line-height: 1.25;
+      margin: 12px 0 8px;
+    }
+    .hero-lead {
+      font-size: 1.06rem;
+      line-height: 1.75;
+      color: var(--text-secondary);
+      max-width: 1020px;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+
+    .card {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-inline-start: 3px solid var(--accent-ink);
+      border-radius: 8px;
+      padding: 16px 18px;
+    }
+    .card.c-blue { border-inline-start-color: var(--blue); }
+    .card.c-green { border-inline-start-color: var(--green); }
+    .card.c-amber { border-inline-start-color: var(--amber); }
+    .card.c-red { border-inline-start-color: var(--red); }
+
+    .card h3 {
+      font-size: 0.98rem;
+      font-weight: 700;
+      margin-bottom: 9px;
+      color: var(--text-primary);
+    }
+    .card ul {
+      padding-inline-start: 18px;
+    }
+    .card li {
+      font-size: 0.9rem;
+      line-height: 1.65;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .kpi-card {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 18px;
+    }
+    .kpi-val {
+      font-family: var(--font-mono);
+      font-size: 2.05rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.15;
+    }
+    .kpi-lbl {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-top: 6px;
+    }
+    .kpi-sub {
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      color: var(--text-tertiary);
+      margin-top: 3px;
+    }
+
+    .table-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--bg-slide);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+    th, td {
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: start;
+    }
+    tr:last-child td { border-bottom: none; }
+    th {
+      background: var(--bg-muted);
+      color: var(--text-primary);
+      font-weight: 700;
+      font-size: 0.78rem;
+    }
+    td { color: var(--text-secondary); }
+
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      font-family: var(--font-mono);
+    }
+    .tag-green { background: var(--green-bg); color: var(--green); }
+    .tag-red { background: var(--red-bg); color: var(--red); }
+    .tag-amber { background: var(--amber-bg); color: var(--amber); }
+
+    .fig-frame {
+      background: #ffffff;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: zoom-in;
+      overflow: hidden;
+    }
+    .fig-frame img {
+      max-width: 100%;
+      max-height: 390px;
+      object-fit: contain;
+      border-radius: 4px;
+    }
+    .fig-frame.tall img {
+      max-height: 445px;
+    }
+    .fig-cap {
+      font-size: 0.75rem;
+      color: #4a5060;
+      margin-top: 5px;
+      font-family: var(--font-mono);
+    }
+
+    /* Bottom Transport Bar */
+    .bottombar {
+      height: 46px;
+      background: var(--bg-slide);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      gap: 18px;
+    }
+    .prog-track {
+      flex: 1;
+      height: 4px;
+      background: var(--bg-muted);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .prog-fill {
+      height: 100%;
+      background: var(--text-primary);
+      transition: width 0.2s ease;
+    }
+
+    /* Lightbox Modal */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.86);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+      padding: 28px;
+      cursor: zoom-out;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img {
+      max-width: 96vw;
+      max-height: 92vh;
+      object-fit: contain;
+      border-radius: 8px;
+      background: #fff;
+      padding: 6px;
+    }
+
+    @media (max-width: 960px) {
+      .grid-2, .grid-3, .grid-4, .grid-5 { grid-template-columns: 1fr; }
+      .slide-card { padding: 20px; }
+      .hero-title { font-size: 1.65rem; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-box">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+      </span>
+      <span><bdi dir="ltr">TriageOS v8</bdi> · <span id="deckBrandSub">العرض التقديمي لمشروع تخرج DEPI</span></span>
+    </div>
+
+    <div class="top-actions">
+      <select id="slideJump" class="slide-select" aria-label="Jump to slide"></select>
+      <button type="button" id="langBtn" class="ctrl-btn" title="Toggle Language (L)">English</button>
+      <button type="button" id="themeBtn" class="ctrl-btn" title="Toggle Light/Dark (T)">Light</button>
+      <button type="button" id="fsBtn" class="ctrl-btn" title="Fullscreen (F)">Fullscreen</button>
+      <a href="https://depi-smart-support-ai.web.app" target="_blank" rel="noopener" class="ctrl-btn primary" id="liveDemoLink">فتح الموقع الحي ↗</a>
+    </div>
+  </header>
+
+  <main class="stage">
+    <article class="slide-card" id="slideViewport"></article>
+  </main>
+
+  <footer class="bottombar">
+    <div style="display:flex;gap:8px;">
+      <button type="button" id="prevBtn" class="ctrl-btn">السابق</button>
+      <button type="button" id="nextBtn" class="ctrl-btn">التالي</button>
+    </div>
+    <div class="prog-track"><div class="prog-fill" id="progFill" style="width:6.25%"></div></div>
+    <div class="mono" style="font-size:0.78rem;color:var(--text-secondary);" id="slideCounter">01 / 16</div>
+  </footer>
+
+  <div class="lightbox" id="lightboxModal">
+    <img id="lightboxImg" src="" alt="Zoomed Figure" />
+  </div>
+
+  <script>
+    const FIG_BASE = "./figures";
+    let lang = localStorage.getItem("triageos_deck_lang_v2") === "ar" ? "ar" : "en";
+    let idx = 0;
+
+    const SLIDES = [
+      {
+        tag: "01 · EXECUTIVE OVERVIEW",
+        navAr: "01 — الغلاف والملخص التنفيذي",
+        navEn: "01 — Executive Overview & KPIs",
+        render: (en) => `
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:10px;">
+              <span class="sec-pill" style="margin:0;">DEPI GRADUATION PROJECT · AI & DATA SCIENCE TRACK</span>
+              <div style="display:flex;gap:10px;align-items:center;">
+                <img src="${FIG_BASE}/logo_mcit.png" alt="MCIT Egypt" style="height:44px;background:#fff;padding:4px 10px;border-radius:6px;border:1px solid #cbd5e1;" />
+                <img src="${FIG_BASE}/logo_depi.png" alt="DEPI" style="height:44px;background:#fff;padding:3px 10px;border-radius:6px;border:1px solid #cbd5e1;" />
+                <img src="${FIG_BASE}/logo_ilearn.png" alt="iLearn Academy" style="height:44px;background:#fff;padding:3px 10px;border-radius:6px;border:1px solid #cbd5e1;" />
+              </div>
+            </div>
+            <h1 class="hero-title">${en
+              ? "TriageOS v9 — Enterprise Multimodal Support Triage, Vision Inspection & Policy RAG"
+              : "<bdi dir='ltr'>TriageOS v9</bdi> — منصة فرز وتوجيه تذاكر الدعم المؤسسي متعددة الوسائط"}</h1>
+            <p class="hero-lead">${en
+              ? "A dual-runtime bilingual platform (Arabic RTL & English LTR) combining calibrated semantic NLP, self-hosted 5.14 MB MobileViT ONNX parcel inspection inside a Web Worker, real pixel OCR, isolated outage clustering, and zero-hallucination policy RAG."
+              : "منظومة هندسية متكاملة ثنائية اللغة (عربي RTL / إنجليزي LTR) تجمع بين التصنيف الدلالي للشكاوى، وفحص صور الطرود عبر نموذج رؤية عصبي مستضاف ذاتياً (MobileViT ONNX · 5.14 MB)، والاستخراج الضوئي الفعلي للنصوص (OCR)، وكشف الأعطال الجماعية، وصياغة ردود موثقة من السياسات الرسمية بلا هلوسة."}</p>
+            <div class="card" style="margin-top:12px;padding:10px 16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;background:#f8fafc;">
+              <div><b>${en ? "Supervised by:" : "تحت إشراف:"}</b> Eng. Mahmoud Talaat</div>
+              <div style="font-size:13px;color:#475569;"><b>${en ? "Team:" : "فريق العمل:"}</b> Abdullah Derbaz · Amir Yasser · Mahmoud Hassanien · Asaf Adel · Abdelmonem</div>
+            </div>
+          </div>
+          <div class="grid-4" style="margin:22px 0;">
+            <div class="kpi-card"><div class="kpi-val">43,491</div><div class="kpi-lbl">${en ? "Bilingual Support Corpus" : "تذكرة تدريب واختبار متعددة اللغات"}</div><div class="kpi-sub">EN + DE + 4,751 Real Arabic</div></div>
+            <div class="kpi-card"><div class="kpi-val">95.5% / 81.0%</div><div class="kpi-lbl">${en ? "EN / External AR Holdout" : "دقة الإنجليزي / العربي الخارجي"}</div><div class="kpi-sub">91.02% Overall (6,391 Test)</div></div>
+            <div class="kpi-card"><div class="kpi-val">97.1%</div><div class="kpi-lbl">${en ? "Real-World Vision Accuracy" : "دقة فحص الصور الواقعية"}</div><div class="kpi-sub">34/35 Real Suite · 13/13 Demo</div></div>
+            <div class="kpi-card"><div class="kpi-val">18 ms</div><div class="kpi-lbl">${en ? "In-Browser Vision Latency" : "استدلال بصري داخل المتصفح"}</div><div class="kpi-sub">5.14 MB Self-Hosted Web Worker</div></div>
+          </div>
+          <div class="card c-green" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+            <div><b>${en ? "24/7 Cloud Edge Deployment (Arabic RTL & English LTR):" : "المنصة السحابية المباشرة 24/7 (تدعم العربية والإنجليزية فورياً):"}</b> <span class="mono">https://depi-smart-support-ai.web.app</span></div>
+            <span class="tag tag-green">ZERO HUGGINGFACE HUB DEPENDENCY</span>
+          </div>`
+      },
+      {
+        tag: "02 · OPERATIONAL PROBLEM",
+        navAr: "02 — المشكلة التشغيلية في مراكز الدعم",
+        navEn: "02 — Operational Problem Statement",
+        titleAr: "لماذا تفشل طوابير الكلمات المفتاحية والشات بوت التوليدي المفتوح؟",
+        titleEn: "Why Legacy Rule Queues & Unconstrained Generative Chatbots Fail",
+        sub: "Four Structural Failure Modes in MENA & Enterprise Customer Support",
+        render: (en) => `
+          <div class="grid-2" style="flex:1;">
+            <div class="card c-red">
+              <h3>${en ? "1. Egyptian Dialect, Code-Switching & Negation" : "1. العامية المصرية والخلط اللغوي والنفي المركب"}</h3>
+              <ul>
+                <li>${en ? "Customers mix Egyptian Arabic with technical English ('الأوردر متأخر', 'charged twice', 'HTTP 504')." : "العملاء يمزجون العامية المصرية بالمصطلحات التقنية ('الأوردر متأخر'، 'اتخصم مرتين'، 'خطأ HTTP 504')."}</li>
+                <li>${en ? "Keyword rules misclassify negated sentences ('الكرتونة سليمة ومش مكسورة') as damage claims." : "أنظمة الكلمات المفتاحية تفشل مع النفي المركب ('الكرتونة سليمة ومش مكسورة') فتصنفها كشكوى تلف."}</li>
+                <li>${en ? "Random keysmash ('asdkjh qwe zzz') leaks into engineering queues without calibrated confidence gates." : "الكلام العشوائي ('asdkjh qwe zzz') يتسرب للأقسام التقنية في غياب بوابة ثقة معايرة."}</li>
+              </ul>
+            </div>
+            <div class="card c-amber">
+              <h3>${en ? "2. Blind Image Attachments & Unverified Claims" : "2. فجوة المرفقات البصرية والادعاءات غير المتحققة"}</h3>
+              <ul>
+                <li>${en ? "Crushed parcels and shattered screens wait in low-priority queues because legacy forms ignore images." : "تذاكر الطرود المكسورة والشاشات المتهشمة تضيع في طوابير الانتظار لأن النظام لا يفحص الصور."}</li>
+                <li>${en ? "Blindly trusting any uploaded photo allows false P0 escalation on intact boxes or unrelated photos (cats/cars)." : "قبول أي صورة بدون تحقق يسمح بتصعيد خاطئ عند رفع صورة كرتونة سليمة أو صورة قطة."}</li>
+                <li>${en ? "Error screenshots (401/504) require real pixel OCR rather than static placeholder text." : "لقطات شاشة الأعطال والفواتير تتطلب قراءة ضوئية فعلية بالبكسل (OCR) لاستخراج الكود."}</li>
+              </ul>
+            </div>
+            <div class="card c-blue">
+              <h3>${en ? "3. Generative LLM Hallucination Risk" : "3. مخاطر الهلوسة في نماذج الـ LLM التوليدية الحرة"}</h3>
+              <ul>
+                <li>${en ? "Free-form LLMs invent unauthorized refund timelines or compensation percentages." : "نماذج التوليد المفتوحة قد تخترع وعود استرداد مالي أو نسب تعويض مخالفة لسياسة الشركة."}</li>
+                <li>${en ? "Enterprise compliance demands extractive Policy-Grounded RAG strictly bound to approved clauses." : "الحل المؤسسي الآمن يتطلب استرجاعاً مقيداً ببنود السياسة المعتمدة (Policy-Grounded RAG)."}</li>
+              </ul>
+            </div>
+            <div class="card c-green">
+              <h3>${en ? "4. Silent Outage Waves & Edge Bandwidth Constraints" : "4. تأخر رصد الأعطال الجماعية وتحدي السرعة السحابية"}</h3>
+              <ul>
+                <li>${en ? "Concurrent HTTP 504 payment failures must cluster automatically into a P0 infrastructure alert." : "تكرار بلاغات سقوط الدفع (504) يجب أن يتجمع آلياً كحادثة بنية تحتية حرجة (P0)."}</li>
+                <li>${en ? "Fetching 270 MB external hub weights stalls laptops on throttled ISPs — solved via 5.14 MB self-hosted ONNX." : "سحب نماذج 270 MB من منصات خارجية يعلق المتصفح؛ فابتكرنا استضافة ذاتية بحجم 5.14 MB فقط."}</li>
+              </ul>
+            </div>
+          </div>`
+      },
+      {
+        tag: "03 · DUAL-RUNTIME ARCHITECTURE",
+        navAr: "03 — المعمارية المزدوجة (باك إند + سحابة)",
+        navEn: "03 — Dual-Runtime System Architecture",
+        titleAr: "المعمارية الهندسية المزدوجة: خادم المؤسسة + الحوسبة الطرفية بالمتصفح",
+        titleEn: "Dual-Runtime Architecture: Offline Python Backend + Cloud Edge Web Worker",
+        sub: "Single Source of Truth Schemas (src/contracts.py) Across FastAPI, Streamlit & TriageOS v8 Web",
+        render: (en) => `
+          <div class="grid-2">
+            <div class="card c-blue">
+              <h3>${en ? "Offline Enterprise Backend (Python FastAPI + ONNX Runtime)" : "بيئة الخادم المؤسسي المحلي (Python FastAPI + ONNX Runtime)"}</h3>
+              <ul>
+                <li><b>NLP:</b> <span class="mono">Language-Routed LinearSVC (95.5% EN · 81.0% External AR · 91.02% Overall)</span> + <span class="mono">XLM-RoBERTa INT8 ONNX (90.78%)</span>.</li>
+                <li><b>Vision & OCR:</b> <span class="mono">CLIP ViT-B/32 ONNX</span> (14 Positive-OOD Prompts) + <span class="mono">MobileNetV3</span> + <span class="mono">EasyOCR</span>.</li>
+                <li><b>RAG & Clustering:</b> <span class="mono">FAISS IndexFlatIP</span> + Cosine Outage Clustering (<span class="mono">&gt;= 0.38</span>).</li>
+                <li><b>Serving:</b> <span class="mono">FastAPI (/api/v1/triage)</span> + <span class="mono">Streamlit</span> + 16/16 automated unit &amp; audit tests.</li>
+              </ul>
+            </div>
+            <div class="card c-green">
+              <h3>${en ? "24/7 Cloud Edge Workspace (TriageOS v8 WebAssembly)" : "بيئة السحابة المباشرة 24/7 (TriageOS v8 Cloud Edge WASM)"}</h3>
+              <ul>
+                <li><b>Bilingual UI:</b> Instant 0ms <span class="mono">Arabic RTL &lt;-&gt; English LTR</span> &amp; Light/Dark switching on Firebase CDN.</li>
+                <li><b>Self-Hosted Vision:</b> <span class="mono">Apple MobileViT-XXS ONNX (5.14 MB)</span> + Regularized Defect Head inside isolated <span class="mono">Web Worker (&lt;28 MB RAM · 18 ms)</span>.</li>
+                <li><b>Semantic NLP:</b> <span class="mono">17-Prototype Bilingual Engine (&lt;1 ms)</span> with negation &amp; gibberish guards.</li>
+                <li><b>Pixel OCR &amp; Storage:</b> Real <span class="mono">Tesseract.js v5 (eng+ara)</span> + <span class="mono">LocalStorage</span> log &amp; JSON export.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="grid-5" style="margin-top:16px;">
+            <div class="kpi-card"><div class="mono" style="font-weight:700;font-size:0.82rem;">1. Input Guard</div><div class="kpi-lbl" style="font-size:0.79rem;">${en ? "Validation + 384px/1024px image downscaler" : "تحقق الحقول + تصغير الصور تلقائياً"}</div></div>
+            <div class="kpi-card"><div class="mono" style="font-weight:700;font-size:0.82rem;">2. Vision & OCR</div><div class="kpi-lbl" style="font-size:0.79rem;">${en ? "MobileViT / CLIP + OOD gate + Pixel OCR" : "فحص الطرد وعزل OOD وقراءة النص"}</div></div>
+            <div class="kpi-card"><div class="mono" style="font-weight:700;font-size:0.82rem;">3. Bilingual NLP</div><div class="kpi-lbl" style="font-size:0.79rem;">${en ? "6 departments + negation & gibberish check" : "تصنيف 6 أقسام وحماية النفي والعشوائية"}</div></div>
+            <div class="kpi-card"><div class="mono" style="font-weight:700;font-size:0.82rem;">4. 2x2 Matrix</div><div class="kpi-lbl" style="font-size:0.79rem;">${en ? "Text-Image consistency (>=65% confidence)" : "مطابقة النص والصورة بحد ثقة 65%"}</div></div>
+            <div class="kpi-card"><div class="mono" style="font-weight:700;font-size:0.82rem;">5. Policy RAG</div><div class="kpi-lbl" style="font-size:0.79rem;">${en ? "BiDi-safe reply draft + isolated clustering" : "مسودة رد موثقة وكشف تكرار معزول"}</div></div>
+          </div>`
+      },
+      {
+        tag: "04 · DATA ENGINEERING",
+        navAr: "04 — هندسة البيانات ومنع التسرب (43,491)",
+        navEn: "04 — Data Engineering & Zero Leakage",
+        titleAr: "هندسة البيانات متعددة اللغات ومنع تسرب الاختبار (N = 43,491 تذكرة حقيقية)",
+        titleEn: "Bilingual Corpus Engineering & Zero-Leakage Protocol (N = 43,491 Real Tickets)",
+        sub: "4 Public Datasets Including 4,751 Real Human-Authored Arabic Queries & Official Author Test Splits",
+        render: (en) => `
+          <div class="grid-2" style="align-items:center;">
+            <div class="card">
+              <h3>${en ? "Strict Zero-Leakage Pipeline (dataset_builder.py)" : "منهجية تطهير وتقسيم البيانات (dataset_builder.py)"}</h3>
+              <ul>
+                <li>${en ? "Merged 4 public benchmarks: Bitext (24,552 EN) + Tobi-Bueck (14,188 EN/DE) + Suplyd Egyptian E-Commerce (3,179 AR-EG) + SinaLab/ArBanking77 (1,572 AR-MSA/PAL)." : "دمج 4 مجموعات بيانات عامة: Bitext (24,552) و Tobi (14,188) و Suplyd المصرية للتجارة الإلكترونية (3,179) و SinaLab/ArBanking77 (1,572)."}</li>
+                <li>${en ? "Preserved official author-published test splits for Suplyd & ArBanking77 (580 external unseen Arabic test tickets) with 0 overlapping texts." : "الحفاظ الصارم على تقسيمة الاختبار الرسمية لمجموعتي Suplyd و ArBanking77 (580 تذكرة عربية خارجية معزولة بصفر تداخل مع التدريب)."}</li>
+                <li>${en ? "Zero-Leakage Partition: 30,718 Train · 6,382 Validation · 6,391 Unseen Holdout Test." : "تقسيم خالٍ تماماً من التسرب: 30,718 تدريب · 6,382 تحقق · 6,391 اختبار خارجي معزول."}</li>
+                <li>${en ? "All TF-IDF vectorizers, class weights, and Platt/Temperature scalers fit strictly on Train/Val only." : "جميع خطوات الـ TF-IDF وأوزان الفئات ومعايرة الاحتمالات تمت قبل لمس مجموعة الاختبار النهائية."}</li>
+                <li>${en ? "Unified 6 Enterprise SLA Departments (P0: 2–6h SLA up to P3: 24h SLA)." : "توحيد التصنيف في 6 أقسام مؤسسية مرتبطة باتفاقيات استجابة SLA محددة بالساعات."}</li>
+              </ul>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:12px;">
+              <div class="fig-frame" onclick="zoomFig('${FIG_BASE}/01_category_and_priority_distribution.png')">
+                <img src="${FIG_BASE}/01_category_and_priority_distribution.png" style="max-height:190px;" alt="Category Distribution" />
+                <div class="fig-cap">Fig 01 — 6-Department & Priority Distribution (Click to zoom)</div>
+              </div>
+              <div class="fig-frame" onclick="zoomFig('${FIG_BASE}/02_language_and_length_distribution.png')">
+                <img src="${FIG_BASE}/02_language_and_length_distribution.png" style="max-height:190px;" alt="Language Distribution" />
+                <div class="fig-cap">Fig 02 — Multilingual & Token Length Distribution (Click to zoom)</div>
+              </div>
+            </div>
+          </div>`
+      },
+      {
+        tag: "05 · BILINGUAL NLP & GUARDRAILS",
+        navAr: "05 — العامية المصرية وحماية النفي والعشوائية",
+        navEn: "05 — Egyptian Dialect, Negation & Gibberish Guards",
+        titleAr: "فهم العامية المصرية وحماية النفي وكشف المدخلات العشوائية",
+        titleEn: "Egyptian Dialect Understanding, Negation Guard & Gibberish Detection",
+        sub: "Cross-Lingual Semantic Transfer + Continuous Confidence Calibration [9% .. 96%]",
+        render: (en) => `
+          <div class="grid-2" style="flex:1;">
+            <div class="card c-blue">
+              <h3>${en ? "Cross-Lingual Transfer (No Fake GPT Training Data)" : "النقل الدلالي العابر للغات بدون بيانات وهمية"}</h3>
+              <ul>
+                <li>${en ? "Avoided synthetic LLM-generated training tickets to prevent brittle template overfitting." : "رفضنا توليد بيانات تدريب وهمية بـ ChatGPT لتفادي الحفظ الشكلي الهش (Template Overfitting)."}</li>
+                <li>${en ? "Combined XLM-RoBERTa + Multilingual-E5 with custom Arabic normalization (Alef/Ta-Marbuta/Tatweel)." : "دمجنا XLM-RoBERTa و Multilingual-E5 مع موحد صرفي عربي يحافظ على بنية الجملة المصرية."}</li>
+                <li>${en ? "Separated AR/EN cosine vectors + morphological stemmer achieve 24/24 (100%) AR↔EN routing parity (88.4% vs 88.8% avg confidence) on our internal diagnostic suite." : "فصل متجهات العربية عن الإنجليزية مع محلل صرفي حقق تطابقاً 100% (24/24 زوج) بين اللغتين بفارق ثقة 0.4% فقط في حزمة الفحص التشخيصي الداخلية."}</li>
+              </ul>
+            </div>
+            <div class="card c-green">
+              <h3>${en ? "Compound Negation Protection" : "حماية النفي المركب في العربية والإنجليزية"}</h3>
+              <ul>
+                <li>${en ? "Recognizes compound negations ('مش مكسور', 'بدون تلف', 'not broken') and masks false damage cues." : "يرصد أدوات النفي المركبة ('مش مكسور'، 'بدون تلف'، 'not broken') ويمنع تصنيفها كشكوى تلف."}</li>
+                <li>${en ? "Correctly routes mixed intents ('وصل سليم ومش مكسور بس اتخصم مرتين') to Billing!" : "يوجه الجمل المزدوجة ('وصل سليم ومش مكسور بس اتخصم مرتين') إلى قسم الفواتير بدقة تامة."}</li>
+              </ul>
+            </div>
+            <div class="card c-red">
+              <h3>${en ? "Gibberish & Out-of-Domain Rejection" : "كشف الكلام العشوائي والرسائل الغامضة خارج المجال"}</h3>
+              <ul>
+                <li>${en ? "Consonant-cluster & keysmash detector scores 'asdkjh qwe zzz' at 15.0% -> mandatory Human Review." : "فاحص تتابع الحروف الساكنة ولوحة المفاتيح يعطي 'asdkjh qwe zzz' ثقة 15.0% ويحيلها لمراجعة بشرية."}</li>
+                <li>${en ? "Zero-domain-hit messages ('موضوع امبارح') cap at 41.0% and never trigger false confident routing." : "الرسائل الغامضة ('موضوع امبارح') تسجل 41.0% ولا توجه آلياً بثقة مزيفة أبداً."}</li>
+              </ul>
+            </div>
+            <div class="card c-amber">
+              <h3>${en ? "True Continuous Confidence [9% .. 96%]" : "معامل ثقة متصل وحقيقي [9% إلى 96%]"}</h3>
+              <ul>
+                <li>${en ? "Removed artificial confidence clamping: gibberish (9–21%), vague (27–48%), clear support (70–96%)." : "إلغاء أي تضييق مصطنع لنسب الثقة؛ الأرقام تعكس اليقين الإحصائي الفعلي من 9% حتى 96%."}</li>
+                <li>${en ? "Unified 65% safety gate routes uncertain cases to human agents with explicit written rationale." : "بوابة أمان صارمة عند 65% تحول أي حالة غير مؤكدة للموظف البشري مع سبب مكتوب."}</li>
+              </ul>
+            </div>
+          </div>`
+      },
+      {
+        tag: "06 · OFFLINE NLP BENCHMARK",
+        navAr: "06 — التقييم المستقل على 6,391 تذكرة (إنجليزي + عربي خارجي)",
+        navEn: "06 — Independent Holdout Benchmark (6,391 Tickets: EN + Real AR)",
+        titleAr: "نتائج التقييم الإحصائي المستقل على 6,391 تذكرة غير مرئية (منها 580 عربية خارجية)",
+        titleEn: "Independent Benchmark Across 6,391 Unseen Holdout Tickets (Including 580 Official External Arabic)",
+        sub: "95% Bootstrap Confidence Intervals + Official External Arabic Evaluation (ar-EG, ar-MSA, ar-PAL)",
+        render: (en) => `
+          <div class="grid-2" style="align-items:center;">
+            <div class="fig-frame" onclick="zoomFig('${FIG_BASE}/03_model_comparison_ci.png')">
+              <img src="${FIG_BASE}/03_model_comparison_ci.png" alt="Model Comparison CI" />
+              <div class="fig-cap">Fig 03 — Holdout Accuracy & Macro-F1 with 95% Bootstrap CI</div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:14px;">
+              <div class="table-box">
+                <table>
+                  <thead><tr><th>Model / Unseen Holdout Slice</th><th>Accuracy</th><th>Macro-F1</th><th>95% CI</th><th>CPU</th></tr></thead>
+                  <tbody>
+                    <tr><td class="mono"><b>Language-Routed LinearSVC (N=6,391)</b></td><td class="mono"><b>91.02%</b></td><td class="mono"><b>0.9066</b></td><td class="mono">[0.900, 0.914]</td><td class="mono">0.33 ms</td></tr>
+                    <tr><td class="mono"><b>↳ English Slice (N=4,903)</b></td><td class="mono"><b>95.53%</b></td><td class="mono"><b>0.9451</b></td><td class="mono">[0.938, 0.951]</td><td class="mono">0.31 ms</td></tr>
+                    <tr><td class="mono"><b>↳ Official External Arabic (N=580)</b></td><td class="mono"><b>81.03%</b></td><td class="mono"><b>0.7448</b></td><td class="mono">[0.696, 0.798]</td><td class="mono">0.36 ms</td></tr>
+                    <tr><td class="mono"><b>XLM-RoBERTa INT8 ONNX</b></td><td class="mono"><b>90.78%</b></td><td class="mono"><b>0.9022</b></td><td class="mono">[0.895, 0.910]</td><td class="mono">34.5 ms</td></tr>
+                    <tr><td class="mono">Logistic Regression (N=6,391)</td><td class="mono">89.41%</td><td class="mono">0.8903</td><td class="mono">[0.883, 0.897]</td><td class="mono">0.29 ms</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="card c-green">
+                <h3>${en ? "Official External Arabic Breakdown (N = 580 Unseen Test Tickets)" : "تفصيل الاختبار العربي الخارجي المستقل (580 تذكرة رسمية غير مرئية)"}</h3>
+                <ul>
+                  <li>${en ? "SinaLab/ArBanking77 Dialectal (ar-PAL, N=191): 82.20% · Standard (ar-MSA, N=179): 81.56% · Suplyd Egyptian E-Commerce (ar-EG, N=210): 79.52%." : "مجموعة SinaLab/ArBanking77 العامية (82.20%) والفصحى (81.56%) ومجموعة Suplyd المصرية للتجارة الإلكترونية (79.52%) بصفر تداخل مع التدريب."}</li>
+                  <li>${en ? "Dedicated Arabic stemmer + Word/Char LinearSVC head is also exported (506 KB) into the browser runtime." : "تصدير أوزان LinearSVC العربية المتدربة مباشرة لمتصفح السحابة إلى جانب المحرك الدلالي."}</li>
+                </ul>
+              </div>
+            </div>
+          </div>`
+      },
+      {
+        tag: "07 · CONFUSION & CALIBRATION",
+        navAr: "07 — مصفوفة الالتباس ومعايرة الاحتمالات",
+        navEn: "07 — Confusion Matrix & Probability Calibration",
+        titleAr: "مصفوفة الالتباس ومعايرة الاحتمالات لبوابة المراجعة البشرية",
+        titleEn: "Confusion Matrix & Probability Calibration for Reliable Human Review",
+        sub: "Platt Scaling & Temperature Scaling Aligning Predicted Confidence With True Empirical Accuracy",
+        render: (en) => `
+          <div class="grid-2" style="align-items:center;">
+            <div class="fig-frame tall" onclick="zoomFig('${FIG_BASE}/04_confusion_and_calibration.png')">
+              <img src="${FIG_BASE}/04_confusion_and_calibration.png" alt="Confusion and Calibration" />
+              <div class="fig-cap">Fig 04 — Holdout Confusion Matrix & Calibration Curve (Click to zoom)</div>
+            </div>
+            <div class="card c-blue">
+              <h3>${en ? "Why Calibration Matters in Enterprise Triage" : "لماذا تعد معايرة الاحتمالات ركيزة أساسية في الإنتاج؟"}</h3>
+              <ul>
+                <li>${en ? "Uncalibrated neural logits produce overconfident >90% scores even on ambiguous errors, while raw LinearSVC outputs hyperplane distances." : "الشبكات غير المعايرة تعطي ثقة زائفة (>90%) حتى عند الخطأ، والـ SVM الخام ينتج مسافات هندسية وليست احتمالات."}</li>
+                <li>${en ? "Platt Scaling (SVM) and Temperature Scaling (XLM-R & Semantic Softmax) align confidence directly along the ideal diagonal." : "بتطبيق Platt Scaling و Temperature Scaling تطابق منحنى المعايرة مع القطر المثالي بدقة عالية."}</li>
+                <li>${en ? "This guarantees our < 65% threshold reliably catches genuinely ambiguous tickets for human review." : "هذا يضمن أن عتبة الـ 65% تعمل كبوابة أمان حقيقية تحول التذاكر الملتبسة فقط للمراجعة البشرية."}</li>
+                <li>${en ? "Residual lexical overlap between Shipping & Returns is resolved by our multimodal parcel vision layer." : "التداخل الطبيعي المحدود بين الشحن والمرتجعات تحسمه طبقة الفحص البصري للطرود في المرحلة التالية."}</li>
+              </ul>
+            </div>
+          </div>`
+      },
+      {
+        tag: "08 · COMPUTER VISION BREAKTHROUGH",
+        navAr: "08 — طفرة فحص الصور (دقة 97.1% وعزل OOD)",
+        navEn: "08 — Computer Vision Breakthrough (97.1% Real Suite)",
+        titleAr: "تطوير محرك الرؤية: حل انحراف المجال وعزل الصور خارج النطاق",
+        titleEn: "Vision Breakthrough: Solving Domain Shift & Out-of-Distribution Filtering",
+        sub: "Validated Across 35 Diverse Real-World Photos (97.1%) & 13/13 (100%) Presentation Demo Images",
+        render: (en) => `
+          <div class="grid-2" style="margin-bottom:12px;">
+            <div class="card c-green">
+              <h3>${en ? "Eliminating False Positives on Kraft & Branded Boxes" : "القضاء على الإنذار الكاذب لطرود الكرافت وكراتين البراندات"}</h3>
+              <ul>
+                <li>${en ? "Factory-trained CNNs mistook white twine on brown kraft paper parcels and printed brand logos (Noon box) for structural cracks." : "النماذج التقليدية كانت تحسب الخيط الأبيض على ورق الكرافت أو لوجو البراندات (كرتونة نون) كأنه شروخ وكسر."}</li>
+                <li>${en ? "Fused 1000-class MobileViT-XXS logits with 8 structural cues into an LOOCV-validated regularized head." : "دمجنا مخرجات MobileViT-XXS مع 8 سمات هندسية في رأس تصنيف منتظم محقق باختبار LOOCV."}</li>
+              </ul>
+            </div>
+            <div class="card c-red">
+              <h3>${en ? "Strict Out-of-Distribution (OOD) Gate" : "بوابة عزل الصور خارج نطاق الدعم (OOD Gate)"}</h3>
+              <ul>
+                <li>${en ? "Cats (97.5%), 5.4MB curved zebra/moiré photos (88.8%), dogs, cars, food, and chairs are rejected as Unrelated Attachments." : "القطط (97.5%) وصور تموجات الشاشة/الحمار الوحشي (88.8%) والسيارات والطعام والكراسي تُعزل فوراً كمرفق غير مرتبط."}</li>
+                <li>${en ? "Upgraded backend CLIP to 14 positive single-domain prompts (avoiding CLIP negation blindness)." : "تحديث CLIP في الباك إند إلى 14 وصفاً إيجابياً متماثلاً بدون كلمات نفي مضللة رفع الدقة إلى 97.1%."}</li>
+              </ul>
+            </div>
+          </div>
+          <div class="table-box">
+            <table>
+              <thead><tr><th>${en ? "Real-World Test Category" : "فئة الاختبار الواقعية"}</th><th>${en ? "Verified Sample Photos" : "أمثلة الصور المختبرة فعلياً"}</th><th>${en ? "System Verdict" : "قرار النظام"}</th><th>${en ? "Accuracy" : "النتيجة"}</th></tr></thead>
+              <tbody>
+                <tr><td><b>${en ? "Intact Parcels & Boxes" : "طرود وكراتين سليمة"}</b></td><td>${en ? "Kraft paper parcel w/ white twine (90.8%) · Noon studio box (98.3%)" : "طرد ورق كرافت بخيط أبيض (90.8%) · كرتونة نون باستوديو (98.3%)"}</td><td><span class="tag tag-green">INTACT PARCEL</span></td><td class="mono"><b>100%</b></td></tr>
+                <tr><td><b>${en ? "Damaged Boxes & Cracked Screens" : "كراتين تالفة وشاشات مكسورة"}</b></td><td>${en ? "WhatsApp dented box (94.8%) · Wet carton (84%) · Cracked phone (95.8%)" : "كرتونة واتساب مطبقة (94.8%) · كرتونة مبلولة (84%) · شاشة مكسورة (95.8%)"}</td><td><span class="tag tag-red">DAMAGED &gt;=65% (P0)</span></td><td class="mono"><b>100% Demo</b></td></tr>
+                <tr><td><b>${en ? "Error Screenshots & Invoices" : "لقطات شاشة وفواتير"}</b></td><td class="mono">HTTP 401 Unauthorized · 502 Bad Gateway · 504 · Tax Invoice</td><td><span class="tag tag-green">SCREENSHOT + OCR</span></td><td class="mono"><b>100%</b></td></tr>
+                <tr><td><b>${en ? "Out-of-Distribution (OOD)" : "صور خارج النطاق (OOD)"}</b></td><td>${en ? "Tabby cat (97.5%) · 5.4MB Zebra moiré (88.8%) · Street car (98.8%)" : "قطة (97.5%) · تموجات حمار وحشي 5.4MB (88.8%) · سيارة (98.8%)"}</td><td><span class="tag tag-amber">UNRELATED PHOTO</span></td><td class="mono"><b>100%</b></td></tr>
+              </tbody>
+            </table>
+          </div>`
+      },
+      {
+        tag: "09 · 2x2 MULTIMODAL MATRIX & OCR",
+        navAr: "09 — مصفوفة المطابقة 2×2 والـ OCR الفعلي",
+        navEn: "09 — 2x2 Multimodal Matrix & Real Pixel OCR",
+        titleAr: "مصفوفة المطابقة المزدوجة (النص × الصورة) والاستخراج الضوئي الفعلي",
+        titleEn: "2x2 Multimodal Consistency Matrix & Real Pixel OCR",
+        sub: "65% Vision Confidence Gate + Neutral Inconclusive Badge + Tesseract.js v5 / EasyOCR",
+        render: (en) => `
+          <div class="table-box" style="margin-bottom:14px;">
+            <table>
+              <thead><tr><th>${en ? "Written Text Intent" : "قصد النص المكتوب"}</th><th>${en ? "Visual Inspection Result" : "نتيجة فحص الصورة"}</th><th>${en ? "Consistency Status" : "حكم المطابقة"}</th><th>${en ? "Routing & SLA Action" : "قرار التوجيه والأولوية"}</th></tr></thead>
+              <tbody>
+                <tr><td>${en ? "Claims damage / breakage" : "يدّعي كسر أو تلف الشحنة"}</td><td>${en ? "Damaged parcel/screen (&gt;= 65%)" : "عبوة أو شاشة تالفة (&gt;= 65%)"}</td><td><span class="tag tag-red">CONSISTENT DAMAGE</span></td><td>${en ? "Auto-escalate to P0 CRITICAL (6h SLA) + written rationale" : "تصعيد حرج P0 (6 ساعات) + مبرر مكتوب إلزامي"}</td></tr>
+                <tr><td>${en ? "Claims damage / breakage" : "يدّعي كسر أو تلف الشحنة"}</td><td>${en ? "Intact outer parcel (&gt;= 65%)" : "عبوة خارجية سليمة (&gt;= 65%)"}</td><td><span class="tag tag-amber">MISMATCH REVIEW</span></td><td>${en ? "Block false P0 escalation (MEDIUM) + human review" : "منع التصعيد الكاذب (MEDIUM) + إحالة لمراجعة بشرية"}</td></tr>
+                <tr><td>${en ? "Confirms safe intact arrival" : "يؤكد استلام الطلب سليماً"}</td><td>${en ? "Intact outer parcel (&gt;= 65%)" : "عبوة سليمة (&gt;= 65%)"}</td><td><span class="tag tag-green">VERIFIED INTACT</span></td><td>${en ? "LOW Priority (P3) + confirmation acknowledgement" : "أولوية عادية P3 (LOW) + رد تأكيد الضمان"}</td></tr>
+                <tr><td>${en ? "Any written complaint" : "أي نص شكوى"}</td><td>${en ? "Vision confidence &lt; 65%" : "ثقة فحص الصورة أقل من 65%"}</td><td><span class="tag tag-amber">INCONCLUSIVE (&lt;65%)</span></td><td>${en ? "Neutral 'Inconclusive' badge — priority left untouched" : "بادج محايد 'غير حاسم آلياً' وعدم تعديل الأولوية"}</td></tr>
+                <tr><td>${en ? "Technical / Billing ticket" : "شكوى تقنية أو مالية"}</td><td>${en ? "Error or Invoice Screenshot" : "لقطة شاشة خطأ أو فاتورة"}</td><td><span class="tag tag-green">PIXEL OCR</span></td><td>${en ? "Extract actual text via Tesseract.js / EasyOCR (401/504)" : "قراءة الكود الفعلي بـ Tesseract / EasyOCR وإثراء التوجيه"}</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="card c-blue">
+            <h3>${en ? "Zero Hardcoded OCR Strings — 100% Actual Pixel Recognition" : "قراءة ضوئية حقيقية 100% بالبكسل بدون أي نصوص ثابتة"}</h3>
+            <ul>
+              <li>${en ? "Uploading an 'HTTP 401 Unauthorized' screenshot extracts the exact characters from the image via Tesseract.js v5 (eng+ara), enriching routing only when OCR confidence >= 50% and semantic confidence >= 65%." : "عند رفع لقطة شاشة مكتوب فيها 'HTTP 401 Unauthorized' يقرأ المحرك حروف الصورة فعلياً عبر Tesseract.js v5، ولا يغير التوجيه إلا بثقة قراءة >= 50% وثقة تصنيف >= 65%."}</li>
+            </ul>
+          </div>`
+      },
+      {
+        tag: "10 · CLOUD EDGE PERFORMANCE",
+        navAr: "10 — هندسة السرعة على اللابتوب (5.14 MB Worker)",
+        navEn: "10 — Edge Latency Engineering (5.14 MB Worker)",
+        titleAr: "هندسة الأداء السحابي: القضاء على بطء التحميل واستهلاك الذاكرة",
+        titleEn: "Cloud Edge Systems Engineering: Eliminating Hub Throttling & UI Lag",
+        sub: "How We Reduced Cold Download Volume by 98.1% (270 MB -> 5.14 MB) & Moved WASM Off the Main Thread",
+        render: (en) => `
+          <div class="grid-4" style="margin-bottom:16px;">
+            <div class="kpi-card"><div class="kpi-val">5.14 MB</div><div class="kpi-lbl">${en ? "Self-Hosted ONNX Size" : "حجم النموذج البصري المستضاف"}</div><div class="kpi-sub">Down from 270 MB (-98.1%)</div></div>
+            <div class="kpi-card"><div class="kpi-val">&lt; 1.5 s</div><div class="kpi-lbl">${en ? "Warm Cache Ready Time" : "زمن الجاهزية من الكاش"}</div><div class="kpi-sub">Immutable Firebase CDN Header</div></div>
+            <div class="kpi-card"><div class="kpi-val">18 ms</div><div class="kpi-lbl">${en ? "Neural Vision Inference" : "زمن فحص الصورة الواحدة"}</div><div class="kpi-sub">0 ms UI Blocking</div></div>
+            <div class="kpi-card"><div class="kpi-val">&lt; 28 MB</div><div class="kpi-lbl">${en ? "Worker RAM Footprint" : "استهلاك الذاكرة العشوائية"}</div><div class="kpi-sub">Down from ~650 MB RAM</div></div>
+          </div>
+          <div class="grid-2">
+            <div class="card c-red">
+              <h3>${en ? "Root Cause Diagnosed During Laptop Stress Testing" : "التشخيص الهندسي لمشكلة ثقل اللابتوب السابقة"}</h3>
+              <ul>
+                <li>${en ? "External LFS model hubs (xethub.hf.co) throttled to 0–29 KB/s on local ISPs, stalling 270 MB downloads at 7%." : "سيرفرات التحميل الخارجية (xethub.hf.co) كانت تتعرض لخنق سرعة (0–29 KB/s) فيتوقف تحميل 270 MB عند 7%."}</li>
+                <li>${en ? "Also discovered dynamic INT8 quantization collapses MobileViT's Swish activations — validating FP32 (5.14 MB) instead." : "اكتشفنا أيضاً أن تكميم INT8 يسبب انهيار دالة Swish في MobileViT، فاعتمدنا نسخة FP32 الدقيقة بحجم 5.14 MB فقط."}</li>
+              </ul>
+            </div>
+            <div class="card c-green">
+              <h3>${en ? "Production Solution in TriageOS v8" : "الحل الجذري المنفذ في TriageOS v8"}</h3>
+              <ul>
+                <li>${en ? "Self-hosted mobilevit.onnx (5.14 MB) + vision_head.json directly on Google Firebase Edge CDN (0 external hub calls)." : "استضافة mobilevit.onnx (5.14 MB) مباشرة على شبكة Google Firebase السريعة بصفر طلبات لـ HuggingFace."}</li>
+                <li>${en ? "Isolated single-thread ONNX Web Worker + instant client-side 384px/1024px image downscaling for 5+ MB phone photos." : "تشغيل ONNX داخل Web Worker خلفي مستقل مع تصغير فوري لصور الموبايل الضخمة قبل الفحص."}</li>
+              </ul>
+            </div>
+          </div>`
+      },
+      {
+        tag: "11 · POLICY RAG & OUTAGE CLUSTERING",
+        navAr: "11 — استرجاع السياسات وعزل الأعطال الجماعية",
+        navEn: "11 — Policy RAG & Isolated Outage Clustering",
+        titleAr: "استرجاع السياسات الموثق (RAG) وعزل كشف الأعطال الجماعية",
+        titleEn: "Zero-Hallucination Policy RAG & Session-Isolated Outage Clustering",
+        sub: "FAISS Policy Grounding + BiDi Token Isolation (<bdi>) + Strict Live vs. Batch Memory Separation",
+        render: (en) => `
+          <div class="grid-2" style="flex:1;">
+            <div class="card c-blue">
+              <h3>${en ? "1. Policy-Grounded Extractive RAG & BiDi Isolation" : "1. صياغة الردود الموثقة بلا هلوسة وعزل الـ BiDi"}</h3>
+              <ul>
+                <li>${en ? "Retrieves official bilingual clauses (POL-RET-01 .. POL-ACC-06) via FAISS IndexFlatIP with zero generative fabrication." : "استرجاع البنود الرسمية المعتمدة (POL-RET-01 حتى POL-ACC-06) عبر FAISS بدون أي تأليف أو هلوسة."}</li>
+                <li>${en ? "Drafts agent-ready replies matching the customer's language in dedicated LTR or RTL containers." : "توليد مسودة رد جاهزة للموظف بلغة التذكرة تلقائياً داخل حاويات LTR أو RTL مستقلة."}</li>
+                <li>${en ? "Wraps all IDs & codes (e.g., TCK-AR-102, HTTP 504) in <bdi dir='ltr'> so parentheses and periods never flip." : "عزل جميع المعرفات والأكواد بوسم <bdi dir='ltr'> لمنع انقسام أرقام التذاكر أو انقلاب النقاط."}</li>
+                <li>${en ? "Auto-expanding unclipped reply document with one-click Copy Draft action." : "صندوق رد كامل التمدد بدون قص للسطور مع زر نسخ فوري للمسودة."}</li>
+              </ul>
+            </div>
+            <div class="card c-amber">
+              <h3>${en ? "2. Incident Clustering With Zero Demo State Leakage" : "2. رصد الأعطال الجماعية مع منع تسرب حالة الديمو"}</h3>
+              <ul>
+                <li>${en ? "Tracks session ticket vectors via Cosine Similarity to detect sudden outage spikes (e.g., repeated HTTP 504)." : "يقارن التذاكر الواردة في الجلسة عبر Cosine Similarity لاكتشاف موجات الأعطال المتكررة كخطأ 504."}</li>
+                <li>${en ? "Automatically escalates linked tickets to CRITICAL · P0 with cross-referenced ticket IDs." : "يرفع الأولوية تلقائياً إلى CRITICAL · P0 ويربط أرقام التذاكر المتشابهة في تنبيه فوري."}</li>
+                <li>${en ? "Strict Memory Isolation: Tab 2 batch simulations run in an isolated sandbox array so BATCH-1003 never leaks into Tab 1 live triage." : "عزل تام للذاكرة: اختبارات الدفعات في التبويب الثاني تعمل في ذاكرة معزولة فلا تتسرب لتذاكر المستخدم الحية."}</li>
+              </ul>
+            </div>
+          </div>`
+      },
+      {
+        tag: "12 · 11-POINT QA HARDENING",
+        navAr: "12 — اجتياز اختبارات الجودة الـ 11 بالكامل",
+        navEn: "12 — 11-Point Production QA Hardening Audit",
+        titleAr: "اجتياز مراجعة الجودة الهندسية الشاملة (11 اختبار ضغط إنتاجي)",
+        titleEn: "11-Point Production QA Audit — Every Edge Case Verified Live",
+        sub: "End-to-End Verification Across OCR, OOD Vision, Form Guards, BiDi, Mobile Viewport & Persistence",
+        render: (en) => `
+          <div class="table-box">
+            <table>
+              <thead><tr><th>#</th><th>${en ? "Engineering Audit Check" : "نقطة الفحص الهندسي"}</th><th>${en ? "Verified Production Behavior in TriageOS v8" : "السلوك المحقق والمثبت في TriageOS v8"}</th><th>Status</th></tr></thead>
+              <tbody>
+                <tr><td class="mono">01</td><td><b>${en ? "Real Pixel OCR" : "قراءة الشاشات ضوئياً (OCR)"}</b></td><td>${en ? "Tesseract.js v5 reads actual image pixels ('401 Unauthorized', '502', invoices); zero static strings." : "قراءة فعلية لحروف الصورة عبر Tesseract.js v5 بدون أي نص ثابت."}</td><td><span class="tag tag-green">PASS</span></td></tr>
+                <tr><td class="mono">02</td><td><b>${en ? "OOD & 65% Vision Gate" : "عزل الصور وحد الثقة 65%"}</b></td><td>${en ? "Cats/zebras rejected as OOD; <65% shows neutral 'Inconclusive' badge without priority change." : "عزل القطط والصور الغريبة + بادج محايد 'غير حاسم آلياً' تحت 65%."}</td><td><span class="tag tag-green">PASS</span></td></tr>
+                <tr><td class="mono">03</td><td><b>${en ? "Empty Form Validation" : "قفل الفورم الفارغ"}</b></td><td>${en ? "Submit locked until Subject >= 4 chars & Description >= 15 chars with live counters." : "قفل زر التحليل آلياً حتى استيفاء العنوان (4 أحرف) والتفاصيل (15 حرفاً)."}</td><td><span class="tag tag-green">PASS</span></td></tr>
+                <tr><td class="mono">04</td><td><b>${en ? "Gibberish & Continuous Conf." : "كشف العشوائية ومدى الثقة"}</b></td><td>${en ? "'asdkjh qwe zzz' scores 15.0% -> Human Review; continuous range [9% .. 96%]." : "النص العشوائي يسجل 15.0% ويحال لمراجعة بشرية ضمن مدى ثقة متصل [9%..96%]."}</td><td><span class="tag tag-green">PASS</span></td></tr>
+                <tr><td class="mono">05</td><td><b>${en ? "Mandatory P0 Rationale" : "مبرر إلزامي لكل تصعيد P0"}</b></td><td>${en ? "Every CRITICAL · P0 decision carries an explicit written justification in AR & EN." : "كل قرار حرجة · P0 يرفق دائماً بسبب مكتوب وصريح بالعربية والإنجليزية."}</td><td><span class="tag tag-green">PASS</span></td></tr>
+                <tr><td class="mono">06</td><td><b>${en ? "Transparent Model Table" : "شفافية جدول النماذج"}</b></td><td>${en ? "Tab 3 clearly distinguishes Active Browser Engines from Offline Python Holdout Models." : "فصل صريح في التبويب الثالث بين المحرك السحابي النشط ونماذج البايثون المحلية."}</td><td><span class="tag tag-green">PASS</span></td></tr>
+                <tr><td class="mono">07</td><td><b>${en ? "BiDi, Copy, Mobile & Storage" : "التنسيق والموبايل وحفظ السجل"}</b></td><td>${en ? "<bdi> token isolation, unclipped reply + Copy, <90px mobile header, LocalStorage + AR/EN flip." : "عزل المعرفات، صندوق رد متمدد بزر نسخ، توافق الموبايل، حفظ السجل، وتبديل عربي/إنجليزي."}</td><td><span class="tag tag-green">PASS</span></td></tr>
+              </tbody>
+            </table>
+          </div>`
+      },
+      {
+        tag: "13 · LIVE PLATFORM — ARABIC RTL",
+        navAr: "13 — لقطة حية للموقع بالواجهة العربية (RTL)",
+        navEn: "13 — Live Workspace Showcase (Arabic RTL)",
+        titleAr: "واجهة المنصة الحية (1/2): مكتب الفرز المؤسسي باللغة العربية (RTL)",
+        titleEn: "Live Deployed Platform (1/2): Enterprise Arabic RTL Triage Workspace",
+        sub: "Captured Live from https://depi-smart-support-ai.web.app — Zero-AI-Cliche SaaS Design (Click image to zoom)",
+        render: () => `
+          <div class="fig-frame tall" onclick="zoomFig('${FIG_BASE}/05_live_triageos_ar_rtl.png')">
+            <img src="${FIG_BASE}/05_live_triageos_ar_rtl.png" alt="Live Arabic RTL Workspace" />
+            <div class="fig-cap">Live TriageOS v8 Arabic RTL — MobileViT ONNX · 18ms Ready · P0 Escalation Rationale & Policy RAG Reply</div>
+          </div>`
+      },
+      {
+        tag: "14 · LIVE PLATFORM — ENGLISH LTR & BENCHMARKS",
+        navAr: "14 — لقطة حية للتحويل للإنجليزية ولوحة النماذج",
+        navEn: "14 — Live English LTR Switch & Benchmark Tab",
+        titleAr: "واجهة المنصة الحية (2/2): التحويل الفوري للإنجليزية (LTR) ولوحة النماذج",
+        titleEn: "Live Deployed Platform (2/2): Instant English LTR Switch & Model Disclosure",
+        sub: "0ms Bidirectional RTL <-> LTR Flip With Stateful Report Translation (Click any screenshot to zoom)",
+        render: () => `
+          <div class="grid-2" style="align-items:center;">
+            <div class="fig-frame" onclick="zoomFig('${FIG_BASE}/06_live_triageos_en_ltr.png')">
+              <img src="${FIG_BASE}/06_live_triageos_en_ltr.png" style="max-height:365px;" alt="Live English LTR Workspace" />
+              <div class="fig-cap">English LTR Mode — Native Inter Typography & Localized P0 Report</div>
+            </div>
+            <div class="fig-frame" onclick="zoomFig('${FIG_BASE}/07_live_triageos_benchmarks.png')">
+              <img src="${FIG_BASE}/07_live_triageos_benchmarks.png" style="max-height:365px;" alt="Live Benchmark Tab" />
+              <div class="fig-cap">Tab 3 — Active Self-Hosted MobileViT (5.1 MB) vs. Offline Python Benchmark</div>
+            </div>
+          </div>`
+      },
+      {
+        tag: "15 · MODULAR TEAM ARCHITECTURE",
+        navAr: "15 — تقسيم الموديولات الهندسية على الفريق",
+        navEn: "15 — Team Work Breakdown & Contracts",
+        titleAr: "توزيع المهام الهندسية وتكامل الوحدات عبر عقود موحدة",
+        titleEn: "5 Modular Engineering Subsystems Unified via src/contracts.py",
+        sub: "Clean Decoupled Interfaces Allowing Independent Testing & Zero Integration Conflicts",
+        render: (en) => `
+          <div class="grid-3" style="margin-bottom:14px;">
+            <div class="card">
+              <h3>Module 1 · Data &amp; Baselines</h3>
+              <ul>
+                <li>${en ? "38,736-ticket cleaning, deduplication & 70/15/15 split." : "تطهير 38,736 تذكرة ومنع التسرب وتقسيم 70/15/15."}</li>
+                <li>${en ? "Calibrated LinearSVC (92.03%) & Bootstrap CIs." : "تدريب ومعايرة LinearSVC (92.03%) وحساب فترات الثقة."}</li>
+              </ul>
+            </div>
+            <div class="card c-blue">
+              <h3>Module 2 · Multilingual NLP</h3>
+              <ul>
+                <li>${en ? "Colab T4 fine-tuning of XLM-RoBERTa & INT8 ONNX export." : "تدريب XLM-RoBERTa على Colab وتصديره لـ INT8 ONNX."}</li>
+                <li>${en ? "Egyptian Arabic normalization, negation & gibberish guards." : "معالجة العامية المصرية وحماية النفي وكشف العشوائية."}</li>
+              </ul>
+            </div>
+            <div class="card c-amber">
+              <h3>Module 3 · Policy RAG &amp; Outages</h3>
+              <ul>
+                <li>${en ? "Bilingual policy indexing with FAISS IndexFlatIP." : "بناء فهرس السياسات المعتمد عبر FAISS IndexFlatIP."}</li>
+                <li>${en ? "BiDi-safe drafting & isolated Cosine outage clustering." : "قوالب الردود الموثقة ورصد الأعطال الجماعية المعزول."}</li>
+              </ul>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="card c-green">
+              <h3>Module 4 · Multimodal Vision &amp; Pixel OCR</h3>
+              <ul>
+                <li>${en ? "14-prompt CLIP calibration + Self-Hosted MobileViT-XXS (5.14 MB ONNX) reaching 97.1% accuracy on 35 real images." : "معايرة CLIP بـ 14 وصفاً + تصدير MobileViT-XXS (5.14 MB ONNX) بدقة 97.1% على 35 صورة حقيقية."}</li>
+                <li>${en ? "2x2 Consistency Matrix (>=65% gate) + Tesseract.js v5 & EasyOCR." : "مصفوفة المطابقة 2×2 بحد ثقة 65% مع Tesseract.js و EasyOCR."}</li>
+              </ul>
+            </div>
+            <div class="card c-red">
+              <h3>Module 5 · Cloud Edge, FastAPI &amp; QA</h3>
+              <ul>
+                <li>${en ? "FastAPI REST service, Streamlit dashboard & TriageOS v8 bilingual cloud workspace with Web Worker runtime." : "خادم FastAPI ولوحة Streamlit ومنصة TriageOS v8 السحابية ثنائية اللغة بـ Web Worker."}</li>
+                <li>${en ? "11-point production QA audit + 16/16 automated backend test suite." : "اجتياز مراجعة الجودة الـ 11 وحزمة الاختبارات الآلية الشاملة."}</li>
+              </ul>
+            </div>
+          </div>`
+      },
+      {
+        tag: "16 · LIVE DEMO ROADMAP & CONCLUSION",
+        navAr: "16 — سيناريوهات التجربة الحية أمام اللجنة والخاتمة",
+        navEn: "16 — 4-Minute Live Demo Roadmap & Conclusion",
+        titleAr: "خطة العرض الحي أمام اللجنة في 4 دقائق والخلاصة الهندسية",
+        titleEn: "4-Minute Live Committee Demo Checklist & Engineering Summary",
+        sub: "Using Ready-to-Upload Verified Real Images in 06_Demo_Test_Images (13/13 Verified)",
+        render: (en) => `
+          <div class="grid-2" style="margin-bottom:16px;">
+            <div class="card c-red">
+              <h3>${en ? "Demo 1 · True Parcel Damage Escalation (P0)" : "تجربة 1 · تصعيد التلف الحقيقي (P0 CRITICAL)"}</h3>
+              <ul><li>${en ? "Broken screen complaint + crushed box photo (09) -> P0 CRITICAL (6h SLA) with mandatory written rationale." : "شكوى شاشة مكسورة + صورة كرتونة تالفة (09) -> تصعيد فوري P0 (6 ساعات) مع مبرر مكتوب ورد RAG."}</li></ul>
+            </div>
+            <div class="card c-amber">
+              <h3>${en ? "Demo 2 · Mismatch Guard on Kraft Twine Parcel" : "تجربة 2 · كشف التعارض على طرد ورق الكرافت السليم"}</h3>
+              <ul><li>${en ? "Same damage text + intact kraft parcel tied with twine (07) -> detects Intact (90.8%) & blocks false escalation!" : "نفس شكوى الكسر + صورة طرد ورق كرافت مربوط بخيط (07) -> يكتشف سلامته (90.8%) ويمنع التصعيد الكاذب!"}</li></ul>
+            </div>
+            <div class="card c-blue">
+              <h3>${en ? "Demo 3 · Real 401 Pixel OCR & Cat OOD Isolation" : "تجربة 3 · قراءة شاشة 401 بـ OCR وعزل صورة القطة"}</h3>
+              <ul><li>${en ? "Upload 401 screenshot (11) -> reads 'HTTP 401 Unauthorized' live; upload Cat (12) -> isolated as Unrelated Photo." : "رفع شاشة 401 (11) لقراءة النص فعلياً بـ Tesseract، ثم رفع القطة (12) لإثبات عزلها كمرفق غير مرتبط."}</li></ul>
+            </div>
+            <div class="card c-green">
+              <h3>${en ? "Demo 4 · Gibberish Filter & Live AR <-> EN Flip" : "تجربة 4 · كشف العشوائية والتحويل الفوري للإنجليزية"}</h3>
+              <ul><li>${en ? "Type 'asdkjh qwe zzz' -> 15.0% Human Review; click English -> instant 0ms full LTR workspace flip!" : "كتابة 'asdkjh qwe zzz' -> ثقة 15% ومراجعة بشرية، ثم ضغطة زر لتحويل الموقع بالكامل إلى English LTR!"}</li></ul>
+            </div>
+          </div>
+          <div class="card" style="text-align:center;">
+            <div style="font-size:1.1rem;font-weight:700;margin-bottom:6px;">${en ? "Thank You — Ready for Committee Q&A and Live Testing" : "شكراً للجنة المناقشة — مستعدون للأسئلة والتجربة الحية المباشرة"}</div>
+            <div class="mono" style="font-size:0.9rem;color:var(--green);">https://depi-smart-support-ai.web.app</div>
+          </div>`
+      }
+    ];
+
+    function zoomFig(src) {
+      const m = document.getElementById("lightboxModal");
+      document.getElementById("lightboxImg").src = src;
+      m.classList.add("open");
+    }
+    document.getElementById("lightboxModal").addEventListener("click", (e) => {
+      e.currentTarget.classList.remove("open");
+    });
+
+    function populateJump() {
+      const sel = document.getElementById("slideJump");
+      const en = lang === "en";
+      sel.innerHTML = "";
+      SLIDES.forEach((s, i) => {
+        const opt = document.createElement("option");
+        opt.value = String(i);
+        opt.textContent = en ? s.navEn : s.navAr;
+        sel.appendChild(opt);
+      });
+      sel.value = String(idx);
+    }
+
+    function render() {
+      const en = lang === "en";
+      document.documentElement.lang = lang;
+      document.documentElement.dir = en ? "ltr" : "rtl";
+
+      document.getElementById("deckBrandSub").textContent = en ? "DEPI Graduation Defense Deck" : "العرض التقديمي لمشروع تخرج DEPI";
+      document.getElementById("langBtn").textContent = en ? "العربية" : "English";
+      const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+      document.getElementById("themeBtn").textContent = isDark ? (en ? "Light" : "فاتح") : (en ? "Dark" : "داكن");
+      document.getElementById("fsBtn").textContent = en ? "Fullscreen (F)" : "ملء الشاشة (F)";
+      document.getElementById("liveDemoLink").textContent = en ? "Open Live Site ↗" : "فتح الموقع الحي ↗";
+      document.getElementById("prevBtn").textContent = en ? "← Prev" : "السابق";
+      document.getElementById("nextBtn").textContent = en ? "Next →" : "التالي";
+
+      populateJump();
+
+      const s = SLIDES[idx];
+      const vp = document.getElementById("slideViewport");
+      const headHtml = s.titleAr
+        ? `<div class="slide-head">
+             <span class="sec-pill">${s.tag}</span>
+             <h2 class="slide-title">${en ? s.titleEn : s.titleAr}</h2>
+             <div class="slide-sub">${s.sub || ""}</div>
+           </div>`
+        : "";
+      vp.innerHTML = headHtml + `<div style="flex:1;display:flex;flex-direction:column;justify-content:center;">${s.render(en)}</div>`;
+
+      const num = String(idx + 1).padStart(2, "0");
+      const tot = String(SLIDES.length).padStart(2, "0");
+      document.getElementById("slideCounter").textContent = `${num} / ${tot}`;
+      document.getElementById("progFill").style.width = `${((idx + 1) / SLIDES.length) * 100}%`;
+    }
+
+    function go(delta) {
+      idx = (idx + delta + SLIDES.length) % SLIDES.length;
+      render();
+    }
+
+    document.getElementById("prevBtn").addEventListener("click", () => go(-1));
+    document.getElementById("nextBtn").addEventListener("click", () => go(1));
+    document.getElementById("slideJump").addEventListener("change", (e) => {
+      idx = Number(e.target.value) || 0;
+      render();
+    });
+    document.getElementById("langBtn").addEventListener("click", () => {
+      lang = lang === "en" ? "ar" : "en";
+      localStorage.setItem("triageos_deck_lang_v2", lang);
+      render();
+    });
+    document.getElementById("themeBtn").addEventListener("click", () => {
+      const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", cur);
+      render();
+    });
+    document.getElementById("fsBtn").addEventListener("click", () => {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+      else document.exitFullscreen?.();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") document.getElementById("lightboxModal").classList.remove("open");
+      if (e.key === "ArrowRight") lang === "en" ? go(1) : go(-1);
+      if (e.key === "ArrowLeft") lang === "en" ? go(-1) : go(1);
+      if (e.key === " " || e.key === "PageDown") { e.preventDefault(); go(1); }
+      if (e.key === "PageUp") { e.preventDefault(); go(-1); }
+      if (e.key === "f" || e.key === "F") document.getElementById("fsBtn").click();
+      if (e.key === "l" || e.key === "L") document.getElementById("langBtn").click();
+      if (e.key === "t" || e.key === "T") document.getElementById("themeBtn").click();
+    });
+
+    render();
+  </script>
+</body>
+</html>

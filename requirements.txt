@@ -1,0 +1,28 @@
+# Local CPU / Inference, Training Baseline & Demo Dependencies
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+pydantic>=2.9.0
+python-multipart>=0.0.12
+python-dotenv>=1.0.1
+httpx>=0.27.2
+streamlit>=1.40.0
+
+# Data, EDA & Classical ML Models
+numpy>=2.0.0
+pandas>=2.2.0
+scikit-learn>=1.5.2
+joblib>=1.4.2
+matplotlib>=3.9.0
+seaborn>=0.13.2
+datasets>=3.1.0
+
+# Fast CPU Transformer & Vision Inference (loads Colab-trained XLM-RoBERTa & YOLOv8 via ONNX!)
+onnxruntime>=1.20.0
+transformers>=4.46.0
+sentencepiece>=0.2.0
+
+# Dense Vector Search (RAG & Duplicate Ticket Clustering)
+faiss-cpu>=1.9.0
+
+# Image Processing
+Pillow>=11.0.0

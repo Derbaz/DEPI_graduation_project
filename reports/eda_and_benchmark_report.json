@@ -1,0 +1,198 @@
+{
+  "dataset": "Bitext (27K EN) + Tobi-Bueck (EN/DE) + Suplyd Egyptian E-Commerce (AR-EG) + SinaLab/ArBanking77 (AR-MSA/PAL)",
+  "split_sizes": {
+    "train": 30718,
+    "val": 6382,
+    "test": 6391
+  },
+  "data_audit": {
+    "raw_combined_rows": 93578,
+    "excluded_ambiguous_or_unmapped_rows": 45585,
+    "short_or_empty_rows_dropped": 0,
+    "exact_duplicate_rows_dropped": 4494,
+    "cross_split_leakage_rows_scrubbed": 8,
+    "verified_train_test_text_overlap": 0,
+    "clean_modeling_rows": 43491,
+    "external_arabic_official_test_rows": 580,
+    "category_counts": {
+      "BILLING_AND_PAYMENTS": 9201,
+      "ACCOUNT_AND_GENERAL": 7922,
+      "ORDER_AND_SHIPPING": 7531,
+      "TECHNICAL_SUPPORT": 7162,
+      "PRODUCT_AND_SALES": 5894,
+      "RETURNS_AND_REFUNDS": 5781
+    },
+    "priority_counts": {
+      "MEDIUM": 15525,
+      "LOW": 15044,
+      "HIGH": 12885,
+      "CRITICAL": 37
+    },
+    "language_counts": {
+      "en": 32899,
+      "de": 5841,
+      "ar": 4751
+    },
+    "source_counts": {
+      "bitext": 24552,
+      "tobi_bueck": 14188,
+      "suplyd_ar_eg": 3179,
+      "sinalab_arbanking77": 1572
+    }
+  },
+  "category_model_benchmarks": {
+    "Naive_Majority_Baseline": {
+      "val_macro_f1": 0.0571,
+      "test_macro_f1": 0.0592,
+      "test_weighted_f1": 0.0768,
+      "test_accuracy": 0.2161,
+      "test_macro_f1_95ci": [
+        0.0568,
+        0.0615
+      ],
+      "train_time_seconds": 0.7,
+      "inference_ms_per_ticket": 0.0217
+    },
+    "Logistic_Regression_Balanced": {
+      "val_macro_f1": 0.8962,
+      "test_macro_f1": 0.8923,
+      "test_weighted_f1": 0.8967,
+      "test_accuracy": 0.8956,
+      "test_macro_f1_95ci": [
+        0.8853,
+        0.9005
+      ],
+      "train_time_seconds": 31.36,
+      "inference_ms_per_ticket": 0.2918
+    },
+    "Calibrated_LinearSVC": {
+      "val_macro_f1": 0.9108,
+      "test_macro_f1": 0.9066,
+      "test_weighted_f1": 0.9105,
+      "test_accuracy": 0.9102,
+      "test_macro_f1_95ci": [
+        0.8995,
+        0.9137
+      ],
+      "train_time_seconds": 19.5,
+      "inference_ms_per_ticket": 0.3283
+    },
+    "XLM_RoBERTa_ONNX_INT8_Multilingual": {
+      "val_macro_f1": 0.904,
+      "test_macro_f1": 0.9022,
+      "test_weighted_f1": 0.9078,
+      "test_accuracy": 0.9078,
+      "test_macro_f1_95ci": [
+        0.8945,
+        0.9098
+      ],
+      "train_time_seconds": 780.0,
+      "inference_ms_per_ticket": 34.5
+    }
+  },
+  "priority_model_metrics": {
+    "test_macro_f1": 0.6986,
+    "test_weighted_f1": 0.8481,
+    "test_accuracy": 0.8478
+  },
+  "language_slice_metrics": {
+    "ar": {
+      "count": 580,
+      "macro_f1": 0.7448,
+      "weighted_f1": 0.8019,
+      "accuracy": 0.8103,
+      "macro_f1_95ci": [
+        0.6961,
+        0.7981
+      ]
+    },
+    "de": {
+      "count": 908,
+      "macro_f1": 0.6233,
+      "weighted_f1": 0.7163,
+      "accuracy": 0.7302,
+      "macro_f1_95ci": [
+        0.5885,
+        0.663
+      ]
+    },
+    "en": {
+      "count": 4903,
+      "macro_f1": 0.9451,
+      "weighted_f1": 0.9555,
+      "accuracy": 0.9553,
+      "macro_f1_95ci": [
+        0.9378,
+        0.9513
+      ]
+    }
+  },
+  "arabic_external_holdout_slices": {
+    "sinalab_arbanking77_ar-MSA": {
+      "count": 179,
+      "accuracy": 0.8156,
+      "weighted_f1": 0.8032
+    },
+    "sinalab_arbanking77_ar-PAL": {
+      "count": 191,
+      "accuracy": 0.822,
+      "weighted_f1": 0.816
+    },
+    "suplyd_ar_eg_ar-EG": {
+      "count": 210,
+      "accuracy": 0.7952,
+      "weighted_f1": 0.7841
+    }
+  },
+  "per_class_test_report": {
+    "ACCOUNT_AND_GENERAL": {
+      "precision": 0.9872448979591837,
+      "recall": 0.9715481171548117,
+      "f1-score": 0.9793336145086461,
+      "support": 1195.0
+    },
+    "BILLING_AND_PAYMENTS": {
+      "precision": 0.8913805185704274,
+      "recall": 0.9210716871832005,
+      "f1-score": 0.905982905982906,
+      "support": 1381.0
+    },
+    "ORDER_AND_SHIPPING": {
+      "precision": 0.9878163074039362,
+      "recall": 0.978644382544104,
+      "f1-score": 0.9832089552238806,
+      "support": 1077.0
+    },
+    "PRODUCT_AND_SALES": {
+      "precision": 0.8829389788293898,
+      "recall": 0.8895859473023839,
+      "f1-score": 0.88625,
+      "support": 797.0
+    },
+    "RETURNS_AND_REFUNDS": {
+      "precision": 0.9208053691275168,
+      "recall": 0.8004667444574096,
+      "f1-score": 0.8564294631710362,
+      "support": 857.0
+    },
+    "TECHNICAL_SUPPORT": {
+      "precision": 0.7971014492753623,
+      "recall": 0.8625461254612546,
+      "f1-score": 0.8285334514842712,
+      "support": 1084.0
+    },
+    "accuracy": 0.9101861993428259,
+    "macro avg": {
+      "precision": 0.9112145868609693,
+      "recall": 0.9039771673505274,
+      "f1-score": 0.90662306506179,
+      "support": 6391.0
+    },
+    "weighted avg": {
+      "precision": 0.9124585903246476,
+      "recall": 0.9101861993428259,
+      "f1-score": 0.9104699841375173,
+      "support": 6391.0
+    }
+  }
+}
