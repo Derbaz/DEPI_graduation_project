@@ -1,10 +1,19 @@
 # TriageOS — Enterprise Bilingual Multimodal Customer Support Triage & Policy-Grounded RAG Platform
 
-**DEPI AI & Data Science Graduation Project**
+**Digital Egypt Pioneers Initiative (DEPI) · Ministry of Communications & Information Technology (MCIT) · I LEARN ACADEMY**  
+**Supervised by:** Eng. Mahmoud Talaat  
+**Project Team:** Abdullah Derbaz · Amir Roshdy · Mahmoud Hassanien · Asaf Adel · Abdelmonem · Fadi Hosny · Hassan Badr
 
-- **Live Cloud Web Platform (Arabic RTL & English LTR):** https://depi-smart-support-ai.web.app
-- **Live Interactive 16-Slide Presentation Deck (English Default + AR Switch):** https://depi-smart-support-ai.web.app/presentation
-- **Presentation Slides & Test Samples (Native PowerPoint `.pptx`, High-Res `.pdf` & Demo Images):** [`presentation/`](presentation/)
+### Official Graduation Deliverables
+- **Live Cloud Web Platform (24/7 Arabic RTL & English LTR):** https://depi-smart-support-ai.web.app
+- **Unified Deliverables & Video Demo Portal:** https://depi-smart-support-ai.web.app/submission
+- **Project Documentation (Project Planning, Stakeholder Analysis, Database ERD, UI/UX):**
+  - **PDF Report:** https://depi-smart-support-ai.web.app/docs/DEPI_Project_Documentation.pdf
+  - **Markdown Specification:** [`docs/PROJECT_DOCUMENTATION.md`](docs/PROJECT_DOCUMENTATION.md)
+- **Final 21-Slide Presentation Deck:**
+  - **Direct PDF:** https://depi-smart-support-ai.web.app/docs/DEPI_Graduation_Presentation.pdf
+  - **PowerPoint & Demo Assets:** [`presentation/`](presentation/)
+- **Video Demonstration (1080p MP4 Walkthrough):** https://depi-smart-support-ai.web.app/docs/TriageOS_Demo_Walkthrough.mp4
 
 ---
 

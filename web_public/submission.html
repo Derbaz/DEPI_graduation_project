@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TriageOS — DEPI Graduation Project Official Submission Portal</title>
+  <style>
+    :root {
+      --navy-dark: #0c1a30;
+      --navy: #0a213f;
+      --gold: #c59b6d;
+      --cream: #faf8f4;
+      --white: #ffffff;
+      --ink: #0f172a;
+      --sub: #475569;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--cream);
+      color: var(--ink);
+      line-height: 1.55;
+    }
+    .hero {
+      background: var(--navy-dark);
+      color: var(--white);
+      border-bottom: 5px solid var(--gold);
+      padding: 36px 24px;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; }
+    .logos { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 18px; }
+    .logos img {
+      height: 48px; background: #fff; padding: 5px 12px;
+      border-radius: 8px; border: 1px solid #cbd5e1;
+    }
+    .pill {
+      display: inline-block; font-family: monospace; font-size: 12px; font-weight: 700;
+      letter-spacing: 0.06em; color: var(--gold); border: 1px solid var(--gold);
+      padding: 4px 12px; border-radius: 999px; margin-bottom: 12px;
+    }
+    h1 { font-size: 30px; font-weight: 800; margin-bottom: 8px; }
+    .lead { color: #cbd5e1; font-size: 15px; max-width: 880px; margin-bottom: 18px; }
+    .team-bar {
+      background: var(--navy); border: 1px solid rgba(197,155,109,0.5);
+      border-radius: 10px; padding: 12px 16px; font-size: 14px; color: #f1f5f9;
+    }
+    .team-bar b { color: var(--gold); }
+    main { padding: 32px 24px 56px; }
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 18px; margin-bottom: 32px;
+    }
+    .card {
+      background: var(--white); border: 1px solid var(--border);
+      border-radius: 14px; padding: 22px; display: flex; flex-direction: column;
+      justify-content: space-between; box-shadow: 0 2px 8px rgba(15,23,42,0.04);
+    }
+    .card-tag {
+      font-family: monospace; font-size: 11px; font-weight: 700;
+      color: var(--gold); text-transform: uppercase; margin-bottom: 6px;
+    }
+    .card h2 { font-size: 18px; color: var(--navy); margin-bottom: 8px; }
+    .card p { font-size: 13.5px; color: var(--sub); margin-bottom: 16px; }
+    .btn {
+      display: inline-block; text-align: center; text-decoration: none;
+      background: var(--navy); color: var(--white); font-weight: 600; font-size: 13.5px;
+      padding: 10px 14px; border-radius: 8px; transition: opacity 0.15s;
+    }
+    .btn:hover { opacity: 0.9; }
+    .btn-gold { background: var(--gold); color: var(--navy-dark); font-weight: 700; }
+    .video-box {
+      background: var(--white); border: 1px solid var(--border);
+      border-radius: 14px; padding: 24px;
+    }
+    .video-box h2 { font-size: 20px; color: var(--navy); margin-bottom: 6px; }
+    .video-box p { font-size: 13.5px; color: var(--sub); margin-bottom: 16px; }
+    video {
+      width: 100%; border-radius: 10px; border: 1px solid var(--border);
+      background: #000;
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap">
+      <div class="logos">
+        <img src="/figures/logo_mcit.png" alt="MCIT Egypt" />
+        <img src="/figures/logo_depi.png" alt="DEPI" />
+        <img src="/figures/logo_ilearn.png" alt="I LEARN ACADEMY" />
+      </div>
+      <span class="pill">DEPI GRADUATION PROJECT · AI &amp; DATA SCIENCE TRACK</span>
+      <h1>TriageOS — Multimodal Customer Support Triage Platform</h1>
+      <p class="lead">Official Deliverables Portal: Project Documentation (Project Planning, Stakeholder Analysis, Database ERD, UI/UX Design), GitHub Source Code, Final 21-Slide Presentation PDF, Video Demonstration &amp; Live 24/7 Cloud App.</p>
+      <div class="team-bar">
+        <div><b>Supervised by:</b> Eng. Mahmoud Talaat</div>
+        <div style="margin-top:4px;"><b>Project Team:</b> Abdullah Derbaz · Amir Roshdy · Mahmoud Hassanien · Asaf Adel · Abdelmonem · Fadi Hosny · Hassan Badr</div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="grid">
+      <div class="card">
+        <div>
+          <div class="card-tag">1 · Documentation Link</div>
+          <h2>Project Documentation (PDF)</h2>
+          <p>Complete engineering report covering Project Planning, Stakeholder Analysis, Database ERD Design, and Bilingual UI/UX Design.</p>
+        </div>
+        <a class="btn" href="/docs/DEPI_Project_Documentation.pdf" target="_blank" rel="noopener">Open Documentation PDF</a>
+      </div>
+
+      <div class="card">
+        <div>
+          <div class="card-tag">2 · GitHub Link</div>
+          <h2>Source Code Repository</h2>
+          <p>Full Python FastAPI backend, Dual-Head LinearSVC &amp; XLM-RoBERTa models, MobileViT ONNX Web Worker, FAISS RAG &amp; automated tests.</p>
+        </div>
+        <a class="btn" href="https://github.com/Derbaz/DEPI_graduation_project" target="_blank" rel="noopener">Open GitHub Repository</a>
+      </div>
+
+      <div class="card">
+        <div>
+          <div class="card-tag">3 · Presentation Link (PDF)</div>
+          <h2>Final 21-Slide Deck (PDF)</h2>
+          <p>Official graduation presentation covering Problem, Solution, 43,491-ticket Zero-Leakage Data, 10 Models, Methodology &amp; Evaluation.</p>
+        </div>
+        <a class="btn" href="/docs/DEPI_Graduation_Presentation.pdf" target="_blank" rel="noopener">Open Presentation PDF</a>
+      </div>
+
+      <div class="card">
+        <div>
+          <div class="card-tag">4 · Live Cloud System</div>
+          <h2>Live TriageOS App (24/7)</h2>
+          <p>Test real Arabic &amp; English tickets, parcel damage inspection (18 ms), real pixel OCR (Tesseract.js), and Policy RAG live in your browser.</p>
+        </div>
+        <a class="btn btn-gold" href="/" target="_blank" rel="noopener">Launch Live Application</a>
+      </div>
+    </div>
+
+    <div class="video-box" id="demo-video">
+      <h2>Video Demonstration — End-to-End Platform Walkthrough</h2>
+      <p>Direct MP4 Link: <a href="/docs/TriageOS_Demo_Walkthrough.mp4" target="_blank">/docs/TriageOS_Demo_Walkthrough.mp4</a></p>
+      <video controls preload="metadata" poster="/figures/06_live_triageos_en_ltr.png">
+        <source src="/docs/TriageOS_Demo_Walkthrough.mp4" type="video/mp4" />
+      </video>
+    </div>
+  </main>
+</body>
+</html>
