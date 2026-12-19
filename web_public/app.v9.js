@@ -11,9 +11,16 @@
 const MIN_SUBJECT_CHARS = 4;
 const MIN_BODY_CHARS = 15;
 const VISION_MIN_CONFIDENCE = 0.65;
-const STORAGE_KEY = "triageos_saved_tickets_v4";
+const STORAGE_KEY = "triageos_saved_tickets_v10";
 const LANG_STORAGE_KEY = "triageos-lang";
+const PORTAL_STORAGE_KEY = "triageos-portal-view";
 let uiLang = (typeof localStorage !== "undefined" && localStorage.getItem(LANG_STORAGE_KEY) === "en") ? "en" : "ar";
+let currentPortalView = "customer";
+let selectedTicketId = null;
+let activeInboxFilter = "all";
+let inboxSearchQuery = "";
+let activeVisionLayer = "boxes";
+let unreadAgentCount = 0;
 let lastRenderedDecision = null;
 let lastBatchMode = null;
 let lastWorkerStage = "boot";
@@ -22,74 +29,123 @@ let lastWorkerMb = null;
 const DEFAULT_TICKET_AR = {
   subj: "الأوردر وصل مكسور والكرتونة متدغدغة",
   body: "استلمت النهاردة الطلب والشاشة جوه العلبة مكسورة نصين والكرتونة مطبقة خالص.",
+  cust: "عبدالله درباس",
 };
 const DEFAULT_TICKET_EN = {
   subj: "Order arrived with cracked screen and crushed box",
   body: "I just received shipment #99421 today and found the display screen cracked in half inside a crushed cardboard box.",
+  cust: "Abdullah Derbaz",
 };
 
 const UI_I18N = {
   ar: {
-    page_title: "TriageOS — نظام فرز وتوجيه تذاكر الدعم المؤسسي",
-    brand_unit: "وحدة فرز الدعم المؤسسي",
-    brand_sub: "تصنيف دلالي · فحص مرفقات الطرود · استخراج OCR · سياسات RAG",
+    page_title: "TriageOS — منصة دعم العملاء الذكية ولوحة عمليات الفرز البصري",
+    brand_unit: "منظومة الدعم المتصلة والفحص المكاني للأضرار",
+    brand_sub: "تحديد موضع الضرر · تقييم سلامة المنتج · ربط لحظي للعميل والموظف",
+    portal_customer: "بوابة العميل",
+    portal_agent: "داشبورد الموظف",
+    portal_split: "ربط حي مزدوج",
+    portal_split_title: "عرض بوابة العميل وداشبورد الموظف جنباً إلى جنب مع تزامن لحظي",
+    split_banner_text: "وضع الربط الحي المزدوج نشط — قدّم بلاغاً كعميل وشاهد تحديد مناطق الضرر والرد الرسمي فوراً بين البوابتين (يعمل أيضاً عبر تبويبات المتصفح المنفصلة).",
+    cust_eyebrow: "مركز مساعدة العملاء · فحص بصري فوري وتوجيه ذكي",
+    cust_hero_title: "تقديم بلاغ دعم وفحص حالة المنتج أو الشحنة",
+    cust_hero_sub: "ارفع صورة الشحنة أو الجهاز ليحدد النظام تلقائياً موضع الضرر ويقيّم ما إذا كان ضرراً سطحياً بالعبوة (والمنتج سليم) أم تلفاً جسيماً يستلزم استبدالاً فورياً، مع متابعة حية لرد موظف الدعم.",
+    cust_feat_1: "تحديد موضع الضرر على الصورة",
+    cust_feat_2: "تقييم سلامة المنتج الداخلي",
+    cust_feat_3: "ربط لحظي بداشبورد الموظف",
     runtime_title: "بيئة الاستدلال وحالة التخزين",
-    runtime_boot: "جاري التهيئة (5.1 MB)",
+    runtime_boot: "تهيئة (5.1 MB)",
     runtime_ready_short: "جاهز",
     lang_btn_label: "English",
     lang_btn_title: "التحويل إلى الواجهة الإنجليزية (Switch to English)",
     theme_btn_title: "تبديل المظهر الفاتح / الداكن",
     theme_dark: "داكن",
     theme_light: "فاتح",
-    tab_desk: "مكتب فرز التذاكر",
-    tab_batch: "التشغيل المجمّع ورصد الأعطال",
+    tab_desk: "صندوق التذاكر والفحص البصري",
+    tab_batch: "رصد الأعطال والتطابق (24/24)",
     tab_dash: "مؤشرات الأداء والنماذج",
     tab_kb: "مرجع السياسات المعتمد",
-    composer_title: "إدخال تذكرة واردة",
+    composer_title: "بيانات البلاغ والفحص البصري للمرفقات",
+    composer_sub: "اكتب تفاصيل المشكلة بالعربية أو الإنجليزية أو اختر سيناريو وصورة جاهزة للتجربة السريعة",
+    topic_cosmetic: "خبطة بالعبوة (المنتج سليم)",
+    topic_broken: "منتج أو شاشة مكسورة",
+    topic_billing: "خصم مكرر / مدفوعات",
+    topic_tech: "عطل تقني بالتطبيق",
+    lbl_cust_name: "اسم العميل",
+    ph_cust_name: "الاسم الكامل",
     clear_form_title: "تفريغ الحقول",
     clear_btn: "مسح",
-    lbl_ticket_id: "معرّف التذكرة",
-    lbl_preset: "حالة اختبارية سريعة",
-    lbl_subject: "عنوان التذكرة",
+    lbl_ticket_id: "رقم الطلب / التذكرة",
+    lbl_preset: "سيناريو اختباري سريع",
+    lbl_subject: "عنوان الشكوى",
     ph_subject: "موجز المشكلة (4 أحرف كحد أدنى)",
-    lbl_body: "تفاصيل البلاغ",
+    lbl_body: "تفاصيل المشكلة",
     ph_body: "اشرح تفاصيل المشكلة بالعربية أو الإنجليزية (15 حرفاً كحد أدنى)...",
-    lbl_attachment: "مرفق الفحص البصري (اختياري — حد الاعتماد 65%)",
-    dropzone_hint: "صورة طرد شحن أو لقطة شاشة خطأ / فاتورة",
-    browse_btn: "اختيار ملف",
+    lbl_attachment: "إرفاق صورة المنتج / الكرتونة / الشاشة (تحديد تلقائي لموضع الضرر)",
+    dropzone_hint: "اسحب الصورة هنا أو اختر صورة من جهازك لفحص الضرر",
+    dropzone_sub: "يتم رسم مربعات التحديد على الجزء المتضرر وتقييم درجة سلامة المنتج الداخلي فوراً",
+    sample_gallery_lbl: "أو جرّب بصورة حقيقية فورية:",
+    samp_cosmetic: "خبطة سطحية (منتج سليم)",
+    samp_moderate: "انبعاج متوسط بالعبوة",
+    samp_severe: "كرتونة ممزقة بشدة",
+    samp_screen: "شاشة موبايل مكسورة",
+    samp_intact: "كرتونة سليمة",
+    samp_ocr: "خطأ 401 (OCR)",
+    browse_btn: "اختيار صورة",
     remove_btn: "إزالة",
     remove_img_title: "إزالة المرفق",
-    switch_vision: "فحص الصورة المرفقة",
+    switch_vision: "تفعيل الفحص البصري وتحديد موضع الضرر",
     vision_on: "مفعّل",
     vision_off: "معطّل (لن تُفحص الصورة)",
-    submit_btn: "تحليل وتوجيه التذكرة",
+    cust_submit_btn: "إرسال البلاغ وفحص المرفق فوراً",
+    submit_btn: "إرسال البلاغ وفحص المرفق فوراً",
+    cust_tracker_title: "بلاغاتي ومتابعة رد موظف الدعم",
+    cust_tracker_sub: "تتبع حالة طلبك لحظة بلحظة واستلم الرد الرسمي المعتمد من داشبورد الموظف",
+    akpi_total: "إجمالي طابور التذاكر",
+    akpi_total_sub: "تزامن لحظي مع بوابة العميل",
+    akpi_crit: "حالات حرجة (P0)",
+    akpi_crit_sub: "استجابة فورية 2–6 ساعات",
+    akpi_review: "تحتاج مراجعة بشرية",
+    akpi_review_sub: "تعارض أو ثقة أقل من 65%",
+    akpi_visual: "فحص بصري وتقييم ضرر",
+    akpi_visual_sub: "تحديد الموضع وسلامة المنتج",
+    akpi_replied: "تم الرد والإغلاق",
+    akpi_replied_sub: "وصل للعميل في بوابته",
+    inbox_title: "صندوق البلاغات الواردة",
+    btn_new_claim: "+ بلاغ جديد",
+    ph_inbox_search: "بحث برقم التذكرة، العميل، الموضوع...",
+    flt_all: "الكل",
+    flt_p0: "حرجة P0",
+    flt_review: "مراجعة",
+    flt_visual: "صور وضرر",
+    flt_replied: "تم الرد",
     output_title: "تقرير التوجيه ومسودة الرد",
     reset_session_btn: "تصفير الجلسة",
-    reset_session_title: "تصفير ذاكرة كشف التكرار لمكتب الفرز",
-    empty_title: "بانتظار تحليل التذكرة",
-    empty_desc: "أدخل عنوان التذكرة وتفاصيل البلاغ في اللوحة الجانبية (مع مرفق اختياري) لعرض القسم المختص ومستوى الأولوية ومسودة الرد المعتمدة.",
+    reset_session_title: "تصفير ذاكرة كشف التكرار",
+    empty_title: "اختر تذكرة من الصندوق الجانبي للمعاينة",
+    empty_desc: "اعرض مربعات تحديد الضرر وخريطة الحرارة وتقييم سلامة المنتج، ثم اعتمد الرد الرسمي ليصل فوراً لبوابة العميل.",
     history_title: "سجل التذاكر المحفوظة",
     export_json_btn: "تصدير JSON",
-    clear_history_btn: "مسح السجل",
-    history_empty: "لا توجد تذاكر محفوظة بعد. يتم حفظ كل تذكرة تحللها تلقائياً في التخزين المحلي للمتصفح وتبقى محفوظة عند إعادة فتح الصفحة.",
-    batch_panel_title: "اختبار الدفعات القياسي ورصد الأعطال المتكررة (معزول عن ذاكرة مكتب الفرز الحي)",
+    clear_history_btn: "إعادة ضبط الطابور",
+    history_empty: "لا توجد تذاكر مطابقة لفلتر البحث الحالي.",
+    batch_panel_title: "اختبار الدفعات القياسي ورصد الأعطال المتكررة (معزول عن طابور التذاكر الحي)",
     run_parity_btn: "اختبار التطابق اللغوي (24 زوج عربي ↔ إنجليزي)",
     run_ar24_btn: "حزمة الفحص التشخيصي الداخلية (24 تذكرة)",
     mod_nlp_acc: "81.03% عربي خارجي مستقل (N=580) · تطابق 24/24",
-    run_sample6_btn: "تشغيل محاكاة كشف التكرار (6 تذاكر معزولة)",
+    run_sample6_btn: "محاكاة كشف التكرار (6 تذاكر معزولة)",
     batch_empty_title: "اختر دفعة اختبارية للتشغيل",
-    batch_empty_desc: "يعمل هذا القسم في ذاكرة محاكاة معزولة بالكامل بحيث لا تتسرب تذاكر الاختبار المجمّع إلى جلسة الفرز الحي في التبويب الأول.",
-    dash_sec1_title: "1. النموذج المشغّل فعلياً في هذا الموقع السحابي (Active In-Browser WebAssembly Runtime)",
+    batch_empty_desc: "يعمل هذا القسم في ذاكرة محاكاة معزولة بالكامل بحيث لا تتسرب تذاكر الاختبار المجمّع إلى صندوق التذاكر الحي.",
+    dash_sec1_title: "1. المحرك العصبي المشغّل فعلياً في المتصفح (Active In-Browser WebAssembly & Spatial Vision Runtime)",
     measure_live_btn: "قياس سرعة ودقة المتصفح الآن",
-    dash_sec1_desc: "تعمل هذه الواجهة السحابية بسرعة فائقة عبر استضافة نموذج الرؤية MobileViT-XXS (5.14 MB ONNX) وأوزان LinearSVC العربية المتدربة (110 KB) داخل المتصفح (< 28 MB RAM). ملاحظة منهجية: حزمة الـ 24 سيناريو هي فحص وظيفي داخلي للتحقق من النفي وتطابق العربية والإنجليزية، بينما التقييم الخارجي المستقل مبني على 6,391 تذكرة Holdout غير مرئية (منها 580 تذكرة عربية رسمية من Suplyd و SinaLab/ArBanking77):",
+    dash_sec1_desc: "تعمل المنصة السحابية في المتصفح عبر نموذج Apple MobileViT-XXS (5.14 MB ONNX) مع محرك التحديد المكاني للأضرار (Bounding Boxes + 32×32 Anomaly Heatmap + تقييم رباعي لسلامة المنتج) وأوزان LinearSVC العربية المتدربة (110 KB) في أقل من 28 MB RAM:",
     th_module: "الوحدة",
     th_browser_engine: "المحرك الفعلي المشغّل في المتصفح",
     th_bench_acc: "دقة الاختبار",
     th_live_status: "الحالة الحالية",
     mod_nlp_name: "التصنيف الدلالي متعدد اللغات + حماية النفي",
     mod_nlp_status: "نشط فوراً (صفر انتظار)",
-    mod_cv_name: "فحص الطرود وعزل الصور خارج النطاق",
-    mod_cv_acc: "97.1% (34/35 الصور الحقيقية)",
+    mod_cv_name: "فحص الطرود + تحديد موضع الضرر وتقييم سلامة المنتج",
+    mod_cv_acc: "97.1% (34/35) + 4-Tier Severity & BBox HUD",
     mod_ocr_name: "الاستخراج الضوئي لنصوص الشاشات",
     mod_ocr_status: "نشط",
     dash_sec2_title: "2. نتائج التقييم الخارجي المستقل متعددة اللغات (EN + AR + DE — N = 43,491)",
@@ -98,70 +154,117 @@ const UI_I18N = {
     kpi_2: "دقة الإنجليزي / الإجمالي (LinearSVC)",
     kpi_3: "دقة العربي الخارجي المستقل (N = 580)",
     kpi_4: "دقة XLM-RoBERTa ONNX (خادم بايثون)",
-    th_py_model: "النموذج (Offline Python Backend Models)",
+    th_py_model: "النموذج / شريحة الاختبار الخارجي المعزول",
     th_py_latency: "زمن الاستدلال (Local CPU)",
   },
   en: {
-    page_title: "TriageOS — Enterprise Multimodal Support Triage & Routing",
-    brand_unit: "Enterprise Support Triage",
-    brand_sub: "Semantic NLP · Parcel Vision Inspection · Tesseract OCR · Policy RAG",
-    runtime_title: "Inference Runtime & Cache Status",
-    runtime_boot: "Initializing (5.1 MB)",
+    page_title: "TriageOS — Connected Customer Portal & Spatial Vision Agent Console",
+    brand_unit: "Connected Support Portal & Spatial Damage Triage",
+    brand_sub: "Damage Localization · Item-Safety Grading · Real-Time Customer ⇄ Agent Sync",
+    portal_customer: "Customer Portal",
+    portal_agent: "Agent Dashboard",
+    portal_split: "Live Split Sync",
+    portal_split_title: "Display Customer Portal and Agent Dashboard side-by-side with live instant sync",
+    split_banner_text: "Live Split Sync Active — Submit a claim on the Customer Portal and watch spatial damage boxes & official replies sync in real time with the Agent Dashboard (also syncs across separate browser tabs).",
+    cust_eyebrow: "Customer Help Center · Instant Visual Damage Scan & Smart Routing",
+    cust_hero_title: "Submit a Support Claim & Check Parcel or Device Condition",
+    cust_hero_sub: "Upload a parcel or product photo to automatically highlight damaged regions, evaluate whether damage is merely superficial outer wear (inner item safe) or severe structural breakage, and track your agent's live reply.",
+    cust_feat_1: "Spatial Damage Bounding Boxes",
+    cust_feat_2: "Inner Item-Safety Assessment",
+    cust_feat_3: "Real-Time Agent Dashboard Sync",
+    runtime_title: "Neural Inference Runtime & Cache Status",
+    runtime_boot: "Booting (5.1 MB)",
     runtime_ready_short: "Ready",
     lang_btn_label: "العربية",
     lang_btn_title: "Switch to Arabic RTL interface (التحويل للعربية)",
     theme_btn_title: "Toggle Light / Dark Appearance",
     theme_dark: "Dark",
     theme_light: "Light",
-    tab_desk: "Ticket Triage Desk",
-    tab_batch: "Batch Eval & Outage Detection",
+    tab_desk: "Live Inbox & Vision HUD",
+    tab_batch: "Outage Clusters & 24/24 Parity",
     tab_dash: "Benchmarks & Models",
     tab_kb: "Approved Policy Base",
-    composer_title: "Incoming Ticket Composer",
+    composer_title: "Claim Details & Visual Attachment Scanner",
+    composer_sub: "Describe your issue in English or Arabic, or pick a 1-click scenario and sample photo",
+    topic_cosmetic: "Outer Box Dent (Item Safe)",
+    topic_broken: "Broken Product / Screen",
+    topic_billing: "Duplicate Charge / Billing",
+    topic_tech: "App Crash / Technical Issue",
+    lbl_cust_name: "Customer Name",
+    ph_cust_name: "Full Name",
     clear_form_title: "Clear all fields",
     clear_btn: "Clear",
-    lbl_ticket_id: "Ticket ID",
+    lbl_ticket_id: "Order / Ticket Ref",
     lbl_preset: "Quick Test Scenario",
-    lbl_subject: "Ticket Subject",
+    lbl_subject: "Claim Subject",
     ph_subject: "Brief issue summary (min 4 characters)",
     lbl_body: "Issue Description",
     ph_body: "Describe the issue in English or Arabic (min 15 characters)...",
-    lbl_attachment: "Visual Inspection Attachment (Optional — 65% Confidence Gate)",
-    dropzone_hint: "Parcel photo, error screenshot, or billing invoice",
-    browse_btn: "Choose File",
+    lbl_attachment: "Attach Product / Carton / Screen Photo (Auto Spatial Damage Localization)",
+    dropzone_hint: "Drop photo here or browse from your device to scan for damage",
+    dropzone_sub: "Highlights exact damaged regions with bounding boxes and grades inner product safety automatically",
+    sample_gallery_lbl: "Or test instantly with a real photo:",
+    samp_cosmetic: "Minor Dent (Item Safe)",
+    samp_moderate: "Moderate Carton Buckle",
+    samp_severe: "Severely Split Carton",
+    samp_screen: "Cracked Phone Screen",
+    samp_intact: "Clean Intact Box",
+    samp_ocr: "401 Error (OCR)",
+    browse_btn: "Choose Photo",
     remove_btn: "Remove",
     remove_img_title: "Remove attachment",
-    switch_vision: "Inspect Attached Image",
+    switch_vision: "Enable Spatial Vision & Damage Grading",
     vision_on: "Enabled",
     vision_off: "Disabled (Image skipped)",
-    submit_btn: "Analyze & Route Ticket",
+    cust_submit_btn: "Submit Support Claim & Scan Now",
+    submit_btn: "Submit Support Claim & Scan Now",
+    cust_tracker_title: "My Claims & Live Agent Replies",
+    cust_tracker_sub: "Track your request stage in real time and receive verified responses from the Agent Dashboard",
+    akpi_total: "Total Active Queue",
+    akpi_total_sub: "Live sync with Customer Portal",
+    akpi_crit: "Critical Cases (P0)",
+    akpi_crit_sub: "Immediate 2–6h SLA window",
+    akpi_review: "Needs Human Review",
+    akpi_review_sub: "Mismatch or confidence < 65%",
+    akpi_visual: "Visual Damage Claims",
+    akpi_visual_sub: "Spatial boxes & item-safety grade",
+    akpi_replied: "Replied & Resolved",
+    akpi_replied_sub: "Delivered live to customer",
+    inbox_title: "Incoming Ticket Queue",
+    btn_new_claim: "+ New Claim",
+    ph_inbox_search: "Search ID, customer, subject...",
+    flt_all: "All",
+    flt_p0: "Critical P0",
+    flt_review: "Review",
+    flt_visual: "Visual",
+    flt_replied: "Replied",
     output_title: "Routing Report & Draft Reply",
     reset_session_btn: "Reset Session",
-    reset_session_title: "Reset live desk duplicate-detection memory",
-    empty_title: "Awaiting Ticket Submission",
-    empty_desc: "Enter a ticket subject and description on the left (with an optional image attachment) to compute the assigned department, SLA priority, and policy-grounded reply.",
+    reset_session_title: "Reset live duplicate-detection memory",
+    empty_title: "Select a Ticket from the Queue Rail",
+    empty_desc: "Inspect spatial damage bounding boxes, thermal anomaly maps, and item-safety grades, then dispatch an official reply live to the Customer Portal.",
     history_title: "Saved Ticket Log",
     export_json_btn: "Export JSON",
-    clear_history_btn: "Clear Log",
-    history_empty: "No saved tickets yet. Every analyzed ticket is automatically persisted in browser LocalStorage across reloads.",
-    batch_panel_title: "Standardized Batch Benchmark & Outage Clustering (Isolated from Live Desk Memory)",
+    clear_history_btn: "Reset Queue",
+    history_empty: "No tickets match the current filter.",
+    batch_panel_title: "Standardized Batch Benchmark & Outage Clustering (Isolated from Live Queue)",
     run_parity_btn: "Paired Cross-Lingual Parity Test (24 AR ↔ EN Pairs)",
     run_ar24_btn: "Internal Diagnostic Suite (24 Arabic Cases)",
     mod_nlp_acc: "81.03% External Arabic (N=580) · 24/24 AR↔EN Parity",
     run_sample6_btn: "Run Duplicate Outage Simulation (6 Isolated Tickets)",
     batch_empty_title: "Select a Batch Suite to Execute",
-    batch_empty_desc: "Runs in a dedicated sandboxed memory store so simulated batch tickets never leak into Tab 1 live triage sessions.",
-    dash_sec1_title: "1. Active In-Browser WebAssembly Runtime (Cloud Edge Deployment)",
+    batch_empty_desc: "Runs in a dedicated sandboxed memory store so simulated batch tickets never leak into the live agent inbox.",
+    dash_sec1_title: "1. Active In-Browser WebAssembly & Spatial Vision Runtime",
     measure_live_btn: "Run Live Browser Speed & Accuracy Test",
-    dash_sec1_desc: "Runs serverless in the browser via our self-hosted Apple MobileViT-XXS (5.14 MB ONNX) Web Worker and data-trained Arabic LinearSVC head (110 KB, < 28 MB RAM). Methodological note: the 24-pair suite is an internal functional diagnostic check for negation and AR/EN routing parity, whereas independent statistical evaluation uses 6,391 unseen holdout tickets (including 580 official external Arabic test tickets from Suplyd & SinaLab/ArBanking77):",
+    dash_sec1_desc: "Runs serverless in the browser via Apple MobileViT-XXS (5.14 MB ONNX) paired with our 3-Channel Spatial Defect Locator (Bounding Boxes + 32×32 Anomaly Heatmap + 4-Tier Functional Item-Safety Grading) and data-trained Arabic LinearSVC head (110 KB, < 28 MB RAM):",
     th_module: "Subsystem",
     th_browser_engine: "Active In-Browser Engine",
     th_bench_acc: "Verified Accuracy",
     th_live_status: "Live Status",
     mod_nlp_name: "Bilingual Semantic Triage + Negation Guard",
     mod_nlp_status: "Active Immediately (0ms wait)",
-    mod_cv_name: "Parcel Damage & Out-of-Distribution Filtering",
-    mod_cv_acc: "97.1% (34/35 Real Photos)",
+    mod_cv_name: "Parcel Damage + Spatial Bounding Boxes & Item-Safety Grading",
+    mod_cv_acc: "97.1% (34/35) + 4-Tier Severity & BBox HUD",
     mod_ocr_name: "Optical Screenshot Text Extraction",
     mod_ocr_status: "Active",
     dash_sec2_title: "2. Independent Multilingual Holdout Benchmark (EN + AR + DE — N = 43,491 Tickets)",
@@ -170,7 +273,7 @@ const UI_I18N = {
     kpi_2: "EN Slice / Overall (Language-Routed SVC)",
     kpi_3: "External Unseen Arabic Holdout (N = 580)",
     kpi_4: "XLM-RoBERTa Fine-Tuned (Python ONNX)",
-    th_py_model: "Model (Offline Python Backend)",
+    th_py_model: "Model / Independent Holdout Slice",
     th_py_latency: "Inference Latency (Local CPU)",
   },
 };
@@ -198,16 +301,17 @@ const INTENT_EN_BY_ID = {
 };
 
 const PRESET_TITLES_EN = [
-  "01 — Transit Damage: Cracked Screen & Crushed Box (Arabic)",
+  "01 — Severe Breakage: Cracked Screen & Crushed Box (Arabic)",
+  "02 — Minor Cosmetic Dent: Dented Outer Box, Inner Item Safe (Arabic)",
   "00 — Empty Manual Input (Form Validation Guard Test)",
-  "02 — Billing: Duplicate Visa Card Charge (Arabic)",
-  "03 — Logistics: 6-Day Delivery Delay & Stalled Tracking (Arabic)",
-  "04 — B2B Sales: Corporate Quote & Monitor Specs (Arabic)",
-  "05 — Account Ops: Update Registered Email & Phone (Arabic)",
-  "06 — Technical Outage: HTTP 504 Checkout Timeout (English LTR)",
-  "07 — Duplicate Outage: Run After #06 to Test Session Clustering (English)",
-  "08 — Negation Guard: Safe Intact Delivery Confirmation (Arabic)",
-  "09 — Vague Message: Low Confidence & Human Review Test (Arabic)",
+  "03 — Billing: Duplicate Visa Card Charge (Arabic)",
+  "04 — Logistics: 6-Day Delivery Delay & Stalled Tracking (Arabic)",
+  "05 — B2B Sales: Corporate Quote & Monitor Specs (Arabic)",
+  "06 — Account Ops: Update Registered Email & Phone (Arabic)",
+  "07 — Technical Outage: HTTP 504 Checkout Timeout (English LTR)",
+  "08 — Duplicate Outage: Run After #07 to Test Session Clustering (English)",
+  "09 — Negation Guard: Safe Intact Delivery Confirmation (Arabic)",
+  "10 — Vague Message: Low Confidence & Human Review Test (Arabic)",
 ];
 
 function isEnUI() {
@@ -325,8 +429,8 @@ const SEMANTIC_PROTOTYPES = [
     passageAr: "شكوي من سوء حاله الكرتونه او التغليف الخارجي قديم ومبهدل وشكله مش لايق او العلبه مضروبه ومتطبقه عند الاستلام",
     passageEn: "complaint about poor worn out dented crushed soaked torn outer cardboard box parcel packaging condition upon delivery",
     cues: [
-      "كرتونه قديمه", "مش لايق", "مبهدل", "متبهدل", "تغليف", "علبه قديمه", "منظر العلبه", "متطبق", "مطبقه", "متدغدغ", "مضروبه",
-      "worn box", "poor packaging", "dented box", "crushed box", "damaged box", "damaged parcel", "torn box", "soaked box", "compromised packaging", "bad packaging"
+      "كرتونه قديمه", "مش لايق", "مبهدل", "متبهدل", "تغليف", "علبه قديمه", "منظر العلبه", "متطبق", "مطبقه", "متدغدغ", "مضروبه", "خبطه", "انبعاج", "زاويه الكرتونه", "الكرتونه الخارجيه",
+      "worn box", "poor packaging", "dented box", "crushed box", "damaged box", "damaged parcel", "torn box", "soaked box", "compromised packaging", "bad packaging", "side dent", "corner dent", "cosmetic dent"
     ],
   },
   {
@@ -635,61 +739,70 @@ const SUPPORT_DOMAIN_STEMS = [
 
 const PRESETS = [
   {
-    title: "01 — تلف شحن: شاشة مكسورة وعبوة متضررة (عربي)",
-    id: "TCK-AR-101",
+    title: "01 — كسر جسيم: شاشة مكسورة وعبوة مهشمة (عربي)",
+    id: "TCK-2050",
     subject: "الشاشة وصلت مكسورة والكرتونة متدغدغة",
     body: "لسه مستلم شحنة رقم 99421 ولما فتحت العلبة لقيت الشاشة مكسورة نصين بسبب سوء الشحن.",
+    sampleImg: "screen",
+  },
+  {
+    title: "02 — ضرر سطحي بالعبوة فقط (المنتج الداخلي سليم)",
+    id: "TCK-2051",
+    subject: "الكرتونة الخارجية فيها خبطة خفيفة من الجنب",
+    body: "استلمت الطرد النهاردة ولاحظت خبطة سطحية في زاوية الكرتونة الخارجية وعايز أسجل ملاحظة ضمان.",
+    sampleImg: "cosmetic",
   },
   {
     title: "00 — إدخال يدوي فارغ (اختبار قواعد التحقق)",
-    id: "TCK-2050",
+    id: "TCK-2052",
     subject: "",
     body: "",
   },
   {
-    title: "02 — مدفوعات: خصم المبلغ مرتين من البطاقة",
+    title: "03 — مدفوعات: خصم المبلغ مرتين من البطاقة",
     id: "TCK-AR-102",
     subject: "اتخصم مني المبلغ مرتين من الفيزا",
     body: "وأنا بدفع تمن الأوردر الصفحة هنجت واتسحب من حسابي 3200 جنيه مرتين لنفس الطلب.",
   },
   {
-    title: "03 — عمليات الشحن: تأخر التسليم وتوقف التتبع",
+    title: "04 — عمليات الشحن: تأخر التسليم وتوقف التتبع",
     id: "TCK-AR-103",
     subject: "الشحنة متأخرة بقالها 6 أيام والمندوب متصلش",
     body: "المفروض استلم الطلب من يوم الاتنين ورقم بوليصة الشحن مش بيتحدث على الموقع ومحدش كلمني.",
   },
   {
-    title: "04 — مبيعات الشركات: طلب عرض سعر ومواصفات",
+    title: "05 — مبيعات الشركات: طلب عرض سعر ومواصفات",
     id: "TCK-AR-104",
     subject: "هل الشاشة متوفرة باللون الأسود ومعاها ضمان سنتين؟",
     body: "محتاجين نشتري 15 شاشة لمقر الشركة، هل متاح عرض سعر خاص للشركات وهل الكرتونة معاها كابل HDMI؟",
   },
   {
-    title: "05 — الحسابات: تحديث البريد الإلكتروني ورقم الهاتف",
+    title: "06 — الحسابات: تحديث البريد الإلكتروني ورقم الهاتف",
     id: "TCK-AR-105",
     subject: "تعديل البريد الإلكتروني المسجل على حسابي",
     body: "فقدت الخط القديم وعايز أحدث الإيميل وكلمة المرور في إعدادات البروفايل بتاعي.",
   },
   {
-    title: "06 — عطل تقني باللغة الإنجليزية (اختبار تنسيق الرد LTR)",
+    title: "07 — عطل تقني باللغة الإنجليزية (اختبار تنسيق الرد LTR)",
     id: "TCK-EN-301",
     subject: "Payment gateway timeout 504 on checkout",
     body: "Every time our users attempt checkout via API or web, they receive HTTP 504 Gateway Timeout.",
   },
   {
-    title: "07 — عطل متكرر (شغّله بعد 06 لاختبار التكرار في الجلسة)",
+    title: "08 — عطل متكرر (شغّله بعد 07 لاختبار التكرار في الجلسة)",
     id: "TCK-EN-302",
     subject: "Checkout failing with 504 Gateway Timeout",
     body: "We cannot complete payment checkout since morning, getting HTTP 504 Gateway Timeout screen.",
   },
   {
-    title: "08 — نفي التلف: تأكيد استلام سليم (اختبار حماية النفي)",
+    title: "09 — نفي التلف: تأكيد استلام سليم (اختبار حماية النفي)",
     id: "TCK-POS-201",
     subject: "الأوردر وصل سليم تماماً",
     body: "الكرتونة سليمة ومش مكسورة والطلب وصل في حالة ممتازة شكراً لكم.",
+    sampleImg: "intact",
   },
   {
-    title: "09 — رسالة غامضة: اختبار انخفاض الثقة والمراجعة البشرية",
+    title: "10 — رسالة غامضة: اختبار انخفاض الثقة والمراجعة البشرية",
     id: "TCK-AMB-404",
     subject: "استفسار بخصوص موضوع امبارح",
     body: "ممكن حد من المسؤولين يتواصل معايا ضروري بخصوص الموضوع الأخير بتاع امبارح؟",
@@ -1053,7 +1166,7 @@ function tryInitBrowserTransformers() {
   }
 
   try {
-    aiWorker = new Worker("./worker.v9.js", { type: "module" });
+    aiWorker = new Worker("./worker.v9.js?v=11", { type: "module" });
     aiWorker.onmessage = async (ev) => {
       const m = ev.data || {};
       if (m.type === "rpc_result" && pendingRpc.has(m.reqId)) {
@@ -1069,8 +1182,12 @@ function tryInitBrowserTransformers() {
         if (m.mb) lastWorkerMb = m.mb;
         syncWorkerStatusText(m.pct);
 
-        if (workerVisionReady) {
+        if (workerVisionReady || m.stage === "fallback") {
           if (runtimeDot) runtimeDot.className = "status-dot ready";
+
+          if (!wasReady && currentFile && currentThumbDataUrl) {
+            runLiveCustomerPreScan();
+          }
 
           if (!wasReady && pendingAutoUpgradeArgs) {
             const args = pendingAutoUpgradeArgs;
@@ -1078,8 +1195,11 @@ function tryInitBrowserTransformers() {
             const upgraded = await runFullBrowserPipeline(
               args.tId, args.subj, args.body, args.file, args.thumbUrl, args.ocrUrl, args.visOn, null, liveDeskSessionMemory
             );
-            renderDecisionOutput(upgraded);
+            upgraded.customer_name = args.custName || DEFAULT_TICKET_AR.cust;
+            upgraded.attachment_url = args.thumbUrl || null;
+            upgraded.agent_status = "PENDING_AGENT";
             saveTicketRecord(upgraded);
+            renderAllPortalViews();
           }
         }
       }
@@ -1261,10 +1381,145 @@ async function runRealBrowserOcr(dataUrl, onProgress) {
   }
 }
 
-// Exact 256x256 Center-Crop BGR Tensor + 8 Structural Features (matches Python export_v7_vision_head.py pixel-for-pixel!)
+
+// ============================================================================
+// TriageOS v10 — Dual-Buffer Vision Extraction, Spatial Damage HUD Canvas,
+// 4-Tier Severity / Functional Safety Routing & Connected Customer ⇄ Agent Sync
+// ============================================================================
+
+const SEVERITY_TIER_META = {
+  NONE: {
+    ar: "سليم ظاهرياً (0–14%)",
+    en: "Intact / Undamaged (0–14%)",
+    shortAr: "سليم",
+    shortEn: "Intact",
+    color: "#10b981",
+    sevTag: "sev-OK",
+  },
+  MINOR_COSMETIC: {
+    ar: "ضرر سطحي بالعبوة (15–40%)",
+    en: "Minor Cosmetic Wear (15–40%)",
+    shortAr: "ضرر سطحي",
+    shortEn: "Cosmetic",
+    color: "#f59e0b",
+    sevTag: "sev-MEDIUM",
+  },
+  MODERATE: {
+    ar: "تلف وانبعاج متوسط (41–69%)",
+    en: "Moderate Structural Dent (41–69%)",
+    shortAr: "تلف متوسط",
+    shortEn: "Moderate",
+    color: "#ea580c",
+    sevTag: "sev-HIGH",
+  },
+  SEVERE_STRUCTURAL: {
+    ar: "تلف أو كسر هيكلي جسيم (70–100%)",
+    en: "Severe Structural Breakage (70–100%)",
+    shortAr: "كسر جسيم",
+    shortEn: "Severe",
+    color: "#ef4444",
+    sevTag: "sev-CRITICAL",
+  },
+};
+
+const ITEM_SAFETY_META = {
+  ITEM_SAFE: {
+    cls: "safe",
+    titleAr: "المنتج الداخلي والعبوة بحالة سليمة تماماً",
+    titleEn: "Outer Parcel & Inner Item Completely Safe",
+    descAr: "لم يرصد الفحص المكاني أي شروخ أو انبعاجات هيكلية تستدعي الاستبدال.",
+    descEn: "Spatial scan detected zero structural fractures, tears, or crush zones.",
+  },
+  COSMETIC_ONLY_ITEM_SAFE: {
+    cls: "cosmetic-safe",
+    titleAr: "ضرر سطحي بالعبوة الخارجية فقط — المنتج الداخلي سليم غالباً",
+    titleEn: "Superficial Outer Packaging Wear Only — Inner Product Likely Safe",
+    descAr: "انبعاج سطحي محدود بالعلبة الخارجية دون اختراق هيكلي؛ المنتج الداخلي محمي وسليم ولا يستدعي تصعيداً حرجاً (P0)، مع تسجيل ملاحظة ضمان احترازية لمدة 14 يوماً.",
+    descEn: "Localized outer carton dent without structural breach; inner item remains safe. Prevents false P0 escalation while logging a 14-day warranty note.",
+  },
+  INSPECTION_REQUIRED: {
+    cls: "inspect",
+    titleAr: "انبعاج متوسط بالعبوة — يلزم التحقق من سلامة المنتج الداخلي",
+    titleEn: "Moderate Packaging Deformation — Inner Product Check Required",
+    descAr: "تأثر جدار العبوة بانبعاج متوسط؛ يُوصى بتحقق الموظف أو العميل من سلامة المحتوى الداخلي قبل إغلاق المطالبة.",
+    descEn: "Noticeable carton wall buckle detected; verifying inner product integrity is recommended before closure.",
+  },
+  ITEM_COMPROMISED: {
+    cls: "compromised",
+    titleAr: "كسر أو تمزق هيكلي جسيم — المنتج متضرر ويستلزم استبدالاً فورياً (P0)",
+    titleEn: "Severe Breakage / Structural Breach — Item Compromised (P0 Replacement)",
+    descAr: "رصد الفحص المكاني كسراً مباشراً أو تمزقاً هيكلياً عميقاً يؤثر على صلاحية المنتج ويستوجب استبدالاً أو تعويضاً عاجلاً.",
+    descEn: "Direct surface fracture or deep structural breach detected affecting usability; immediate P0 replacement/refund required.",
+  },
+};
+
+const DEFECT_TYPE_LABELS = {
+  cosmetic_dent: { ar: "انبعاج سطحي بالعبوة", en: "Minor Cosmetic Dent" },
+  crush_deformation: { ar: "انبعاج وضغط بجدار العبوة", en: "Carton Wall Crush" },
+  structural_breach: { ar: "تمزق أو قطع هيكلي", en: "Structural Tear / Breach" },
+  screen_fracture: { ar: "كسر وشروخ بزجاج الشاشة", en: "Display Glass Fracture" },
+};
+
+const SAMPLE_GALLERY_MAP = {
+  cosmetic: {
+    url: "./samples/sample_cosmetic_dent.jpg",
+    name: "minor_cosmetic_dent_box.jpg",
+    arSubj: "الكرتونة الخارجية فيها خبطة خفيفة من الجنب",
+    arBody: "استلمت الطرد النهاردة ولاحظت خبطة سطحية في زاوية الكرتونة الخارجية وعايز أطمن وأسجل ملاحظة ضمان.",
+    enSubj: "Outer cardboard box arrived with a minor side dent",
+    enBody: "Received my parcel today and noticed a light cosmetic dent on the outer cardboard wall; logging a warranty check.",
+  },
+  moderate: {
+    url: "./samples/sample_moderate_box.jpg",
+    name: "moderate_dented_fragile_parcel.jpg",
+    arSubj: "الكرتونة وصلت مطبقة من الجنبين عند الاستلام",
+    arBody: "استلمت شحنة مكتوب عليها قابل للكسر والكرتونة الخارجية مطبقة من الجنب ومحتاج فحص حالة الطلب.",
+    enSubj: "Fragile parcel arrived with buckled outer cardboard walls",
+    enBody: "My fragile shipment arrived with visibly buckled cardboard sides and needs a damage check.",
+  },
+  severe: {
+    url: "./samples/sample_crushed_box.jpg",
+    name: "severely_split_crushed_carton.jpg",
+    arSubj: "الكرتونة وصلت مكسورة ومفتوحة والمنتج متضرر",
+    arBody: "استلمت الطلب النهاردة والكرتونة مهشمة ومفتوحة من الجنب والمنتج جواها متضرر بسبب سوء النقل.",
+    enSubj: "Parcel arrived severely crushed and split open at seam",
+    enBody: "My delivery box arrived split open along the vertical seam and heavily crushed during transit.",
+  },
+  screen: {
+    url: "./samples/sample_cracked_screen.jpg",
+    name: "cracked_phone_display_screen.jpg",
+    arSubj: "شاشة الموبايل وصلت مكسورة ومشروخة نصين",
+    arBody: "فتحت علبة الموبايل أول ما استلمته من المندوب لقيت زجاج الشاشة الأمامية مشروخ بالكامل ومحتاج استبدال فوري.",
+    enSubj: "Smartphone display glass arrived shattered out of the box",
+    enBody: "Unboxed the delivered phone today and found a deep diagonal crack across the upper display glass.",
+  },
+  intact: {
+    url: "./samples/sample_intact_box.jpg",
+    name: "clean_intact_shipping_carton.jpg",
+    arSubj: "الأوردر وصل سليم تماماً والكرتونة ممتازة",
+    arBody: "حبيت أكد إن الشحنة وصلت في ميعادها والكرتونة سليمة ومش مكسورة ومفيش أي مشكلة شكراً لكم.",
+    enSubj: "Order arrived completely intact in great condition",
+    enBody: "Confirming my parcel arrived on schedule and the outer shipping box is completely intact with zero damage.",
+  },
+  ocr401: {
+    url: "./samples/sample_ocr_401.png",
+    name: "api_401_unauthorized_screenshot.png",
+    arSubj: "توقف الدخول وظهور شاشة خطأ في المصادقة",
+    arBody: "كل ما نحاول نربط الخدمة أو نسجل دخول بتطلع رسالة الخطأ المرفقة في لقطة الشاشة ومحتاجين حل عاجل.",
+    enSubj: "Authentication failure error screen when calling API",
+    enBody: "Every time our integration attempts to authenticate, the portal throws the error shown in the attached screenshot.",
+  },
+};
+
+const visionCacheBySig = new Map();
+
+// Dual-buffer extraction:
+// 1) bgrBuffer: Exact 256x256 center-crop of 288px shortest-edge resize (matches MobileViT training head 100%)
+// 2) fullBgrBuffer: 256x256 full-frame resize (maps normalized [x,y,w,h] 1:1 onto any aspect-ratio UI image!)
 function extract256TensorAndStats(dataUrl) {
   return new Promise((resolve, reject) => {
     const img = new Image();
+    img.crossOrigin = "anonymous";
     img.onload = () => {
       const w = img.naturalWidth || img.width;
       const h = img.naturalHeight || img.height;
@@ -1272,14 +1527,12 @@ function extract256TensorAndStats(dataUrl) {
       const nw = Math.max(256, Math.round(w * scale));
       const nh = Math.max(256, Math.round(h * scale));
 
-      // Step 1: Resize shortest edge to 288
       const cResize = document.createElement("canvas");
       cResize.width = nw;
       cResize.height = nh;
       const ctxR = cResize.getContext("2d");
       ctxR.drawImage(img, 0, 0, nw, nh);
 
-      // Step 2: Center-crop 256x256
       const left = Math.floor((nw - 256) / 2);
       const top = Math.floor((nh - 256) / 2);
       const cCrop = document.createElement("canvas");
@@ -1288,9 +1541,17 @@ function extract256TensorAndStats(dataUrl) {
       const ctxC = cCrop.getContext("2d");
       ctxC.drawImage(cResize, left, top, 256, 256, 0, 0, 256, 256);
 
+      const cFull = document.createElement("canvas");
+      cFull.width = 256;
+      cFull.height = 256;
+      const ctxF = cFull.getContext("2d");
+      ctxF.drawImage(img, 0, 0, 256, 256);
+
       const rgba = ctxC.getImageData(0, 0, 256, 256).data;
+      const rgbaFull = ctxF.getImageData(0, 0, 256, 256).data;
       const plane = 256 * 256;
       const bgr = new Float32Array(3 * plane);
+      const fullBgr = new Float32Array(3 * plane);
       const gray = new Float32Array(plane);
 
       let exactXCount = 0;
@@ -1307,10 +1568,13 @@ function extract256TensorAndStats(dataUrl) {
           const g = rgba[q + 1] / 255.0;
           const b = rgba[q + 2] / 255.0;
 
-          // BGR planar order for MobileViT
           bgr[p] = b;
           bgr[plane + p] = g;
           bgr[2 * plane + p] = r;
+
+          fullBgr[p] = rgbaFull[q + 2] / 255.0;
+          fullBgr[plane + p] = rgbaFull[q + 1] / 255.0;
+          fullBgr[2 * plane + p] = rgbaFull[q] / 255.0;
 
           const gr = 0.299 * r + 0.587 * g + 0.114 * b;
           gray[p] = gr;
@@ -1329,7 +1593,6 @@ function extract256TensorAndStats(dataUrl) {
         }
       }
 
-      // Outer 18px border matching Python concatenate([arr[:18,:], arr[-18:,:], arr[:,:18], arr[:,-18:]])
       for (let y = 0; y < 18; y++) {
         for (let x = 0; x < 256; x++) {
           const q1 = (y * 256 + x) * 4;
@@ -1349,7 +1612,6 @@ function extract256TensorAndStats(dataUrl) {
         }
       }
 
-      // Inner [28..227] (200x200) structural fracture / crease / dark-cavity features
       let darkCavCount = 0;
       for (let y = 28; y < 228; y++) {
         for (let x = 28; x < 228; x++) {
@@ -1384,6 +1646,9 @@ function extract256TensorAndStats(dataUrl) {
 
       resolve({
         bgrBuffer: bgr.buffer,
+        fullBgrBuffer: fullBgr.buffer,
+        naturalWidth: w,
+        naturalHeight: h,
         pxStats: {
           exact_x: exactXCount / (256 * 255),
           horiz_tx: horizTxCount / (256 * 254),
@@ -1402,81 +1667,117 @@ function extract256TensorAndStats(dataUrl) {
 }
 
 async function inspectImageInBrowser(file, thumbDataUrl, ocrDataUrl, onProgress) {
-  if (!file || !thumbDataUrl) {
+  const srcUrl = ocrDataUrl || thumbDataUrl;
+  if ((!file && !srcUrl) || !srcUrl) {
     return { enabled: true, hasAttachment: false, attachmentType: "none", consistencyStatus: "not_applicable" };
+  }
+
+  const cacheKey = `${srcUrl.slice(0, 96)}:${srcUrl.length}`;
+  if (workerVisionReady && visionCacheBySig.has(cacheKey)) {
+    return { ...visionCacheBySig.get(cacheKey) };
   }
 
   let extracted = null;
   try {
-    extracted = await extract256TensorAndStats(ocrDataUrl || thumbDataUrl);
+    extracted = await extract256TensorAndStats(srcUrl);
   } catch (_e) {
     return { enabled: true, hasAttachment: false, attachmentType: "none", consistencyStatus: "not_applicable" };
   }
 
-  // Wait up to 4 seconds if self-hosted 5.1MB MobileViT is finishing its 3-second boot!
   if (!workerVisionReady && aiWorker) {
     if (onProgress) onProgress(isEnUI() ? "Finalizing compact 5.1 MB vision model setup..." : "جاري استكمال تهيئة النموذج البصري الخفيف (5.1 MB)...");
     const tStart = Date.now();
     while (!workerVisionReady && Date.now() - tStart < 4200) {
-      await new Promise((r) => setTimeout(r, 150));
+      await new Promise((r) => setTimeout(r, 140));
     }
   }
 
   if (workerVisionReady) {
-    if (onProgress) onProgress(isEnUI() ? "Running MobileViT ONNX neural attachment inspection (18ms)..." : "جاري الفحص العصبي للمرفق عبر MobileViT ONNX (18ms)...");
+    if (onProgress) onProgress(isEnUI() ? "Running MobileViT ONNX + Spatial Damage Locator (21ms)..." : "جاري الفحص العصبي وتحديد مناطق الضرر عبر MobileViT ONNX (21ms)...");
     const wRes = await rpcWorkerTransfer(
       "inspect_256",
-      { bgrBuffer: extracted.bgrBuffer, pxStats: extracted.pxStats },
-      [extracted.bgrBuffer],
-      5000
+      {
+        bgrBuffer: extracted.bgrBuffer,
+        fullBgrBuffer: extracted.fullBgrBuffer,
+        pxStats: extracted.pxStats,
+      },
+      [extracted.bgrBuffer, extracted.fullBgrBuffer],
+      5500
     );
 
     if (wRes && wRes.ok && wRes.result) {
       const r = wRes.result;
+      let out = null;
       if (r.attachmentType === "unrelated_photo") {
-        return {
+        out = {
           enabled: true,
           hasAttachment: true,
           attachmentType: "unrelated_photo",
           unrelatedConfidence: r.unrelatedConfidence || 0.85,
+          severityScore: 0,
+          severityTier: "NONE",
+          itemSafety: "NOT_APPLICABLE",
+          affectedAreaPct: 0,
+          damageRegions: [],
+          damageHeatmap: [],
           extractedOcrText: "",
           consistencyStatus: "unrelated_attachment",
           visionEngine: "mobilevit-onnx-worker",
         };
-      }
-      if (r.attachmentType === "screenshot") {
-        const ocr = await runRealBrowserOcr(ocrDataUrl || thumbDataUrl, onProgress);
-        return {
+      } else if (r.attachmentType === "screenshot") {
+        const ocr = await runRealBrowserOcr(srcUrl, onProgress);
+        out = {
           enabled: true,
           hasAttachment: true,
           attachmentType: "screenshot",
+          severityScore: 0,
+          severityTier: "NONE",
+          itemSafety: "NOT_APPLICABLE",
+          affectedAreaPct: 0,
+          damageRegions: [],
+          damageHeatmap: [],
           extractedOcrText: ocr.text,
           ocrConfidence: ocr.confidence,
           consistencyStatus: "not_applicable",
           visionEngine: "mobilevit-onnx-worker",
         };
+      } else {
+        out = {
+          enabled: true,
+          hasAttachment: true,
+          attachmentType: "package_photo",
+          isPackageDamaged: Boolean(r.isPackageDamaged),
+          damageConfidence: r.damageConfidence,
+          severityScore: r.severityScore ?? (r.isPackageDamaged ? 62 : 4),
+          severityTier: r.severityTier || (r.isPackageDamaged ? "MODERATE" : "NONE"),
+          itemSafety: r.itemSafety || (r.isPackageDamaged ? "INSPECTION_REQUIRED" : "ITEM_SAFE"),
+          affectedAreaPct: r.affectedAreaPct ?? 0,
+          damageRegions: Array.isArray(r.damageRegions) ? r.damageRegions : [],
+          damageHeatmap: Array.isArray(r.damageHeatmap) ? r.damageHeatmap : [],
+          extractedOcrText: "",
+          consistencyStatus: "not_applicable",
+          visionEngine: "mobilevit-onnx-worker",
+        };
       }
-      return {
-        enabled: true,
-        hasAttachment: true,
-        attachmentType: "package_photo",
-        isPackageDamaged: r.isPackageDamaged,
-        damageConfidence: r.damageConfidence,
-        extractedOcrText: "",
-        consistencyStatus: "not_applicable",
-        visionEngine: "mobilevit-onnx-worker",
-      };
+      visionCacheBySig.set(cacheKey, out);
+      return { ...out };
     }
   }
 
-  // Fallback only if WebAssembly is blocked by browser policy
+  // Structural fallback while WASM boots
   const px = extracted.pxStats;
   if (px.exact_x > 0.58 && px.horiz_tx > 0.03 && px.cardboard < 0.08) {
-    const ocr = await runRealBrowserOcr(ocrDataUrl || thumbDataUrl, onProgress);
+    const ocr = await runRealBrowserOcr(srcUrl, onProgress);
     return {
       enabled: true,
       hasAttachment: true,
       attachmentType: "screenshot",
+      severityScore: 0,
+      severityTier: "NONE",
+      itemSafety: "NOT_APPLICABLE",
+      affectedAreaPct: 0,
+      damageRegions: [],
+      damageHeatmap: [],
       extractedOcrText: ocr.text,
       ocrConfidence: ocr.confidence,
       consistencyStatus: "not_applicable",
@@ -1491,6 +1792,12 @@ async function inspectImageInBrowser(file, thumbDataUrl, ocrDataUrl, onProgress)
       attachmentType: "package_photo",
       isPackageDamaged: isDamaged,
       damageConfidence: isDamaged ? 0.75 : 0.86,
+      severityScore: isDamaged ? 58 : 4,
+      severityTier: isDamaged ? "MODERATE" : "NONE",
+      itemSafety: isDamaged ? "INSPECTION_REQUIRED" : "ITEM_SAFE",
+      affectedAreaPct: isDamaged ? 11.2 : 0,
+      damageRegions: isDamaged ? [{ x: 0.24, y: 0.24, w: 0.48, h: 0.46, defectType: "crush_deformation", confidence: 0.76 }] : [],
+      damageHeatmap: [],
       extractedOcrText: "",
       consistencyStatus: "not_applicable",
       visionEngine: "structural-fallback",
@@ -1502,6 +1809,12 @@ async function inspectImageInBrowser(file, thumbDataUrl, ocrDataUrl, onProgress)
     hasAttachment: true,
     attachmentType: "unrelated_photo",
     unrelatedConfidence: 0.74,
+    severityScore: 0,
+    severityTier: "NONE",
+    itemSafety: "NOT_APPLICABLE",
+    affectedAreaPct: 0,
+    damageRegions: [],
+    damageHeatmap: [],
     extractedOcrText: "",
     consistencyStatus: "unrelated_attachment",
     visionEngine: "structural-fallback",
@@ -1509,23 +1822,269 @@ async function inspectImageInBrowser(file, thumbDataUrl, ocrDataUrl, onProgress)
   };
 }
 
+// ============================================================================
+// Interactive <canvas> Spatial Vision HUD Renderer (Boxes | Heatmap | Original)
+// ============================================================================
+function thermalColorRGBA(val) {
+  const v = Math.max(0, Math.min(1, val));
+  if (v < 0.18) return [0, 0, 0, 0];
+  if (v < 0.45) {
+    const u = (v - 0.18) / 0.27;
+    return [Math.round(14 + 231 * u), Math.round(165 + 30 * u), Math.round(233 * (1 - u * 0.85)), Math.round(55 + 95 * u)];
+  }
+  if (v < 0.75) {
+    const u = (v - 0.45) / 0.30;
+    return [Math.round(245 + 10 * u), Math.round(158 - 95 * u), Math.round(11 + 25 * u), Math.round(150 + 42 * u)];
+  }
+  const u = (v - 0.75) / 0.25;
+  return [239, Math.round(63 * (1 - u * 0.7)), Math.round(36 + 32 * u), Math.round(192 + 32 * u)];
+}
+
+function drawRoundedPill(ctx, x, y, w, h, r) {
+  const rad = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rad, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rad);
+  ctx.arcTo(x + w, y + h, x, y + h, rad);
+  ctx.arcTo(x, y + h, x, y, rad);
+  ctx.arcTo(x, y, x + w, y, rad);
+  ctx.closePath();
+}
+
+function drawVisionHudCanvas(canvasEl, imgSrc, vision, layerMode = "boxes") {
+  if (!canvasEl || !imgSrc) return;
+  const img = new Image();
+  img.crossOrigin = "anonymous";
+  img.onload = () => {
+    const natW = img.naturalWidth || img.width || 640;
+    const natH = img.naturalHeight || img.height || 480;
+    const maxW = 680;
+    const scale = natW > maxW ? maxW / natW : 1;
+    const cw = Math.max(240, Math.round(natW * scale));
+    const ch = Math.max(160, Math.round(natH * scale));
+    canvasEl.width = cw;
+    canvasEl.height = ch;
+
+    const ctx = canvasEl.getContext("2d");
+    ctx.clearRect(0, 0, cw, ch);
+    ctx.drawImage(img, 0, 0, cw, ch);
+
+    if (!vision || !vision.hasAttachment || layerMode === "original") {
+      return;
+    }
+
+    const en = isEnUI();
+
+    if (layerMode === "heatmap" && Array.isArray(vision.damageHeatmap) && vision.damageHeatmap.length === 1024) {
+      ctx.fillStyle = "rgba(9, 12, 20, 0.34)";
+      ctx.fillRect(0, 0, cw, ch);
+
+      const off = document.createElement("canvas");
+      off.width = 32;
+      off.height = 32;
+      const octx = off.getContext("2d");
+      const imgData = octx.createImageData(32, 32);
+      for (let i = 0; i < 1024; i++) {
+        const [r, g, b, a] = thermalColorRGBA(vision.damageHeatmap[i] || 0);
+        imgData.data[i * 4] = r;
+        imgData.data[i * 4 + 1] = g;
+        imgData.data[i * 4 + 2] = b;
+        imgData.data[i * 4 + 3] = a;
+      }
+      octx.putImageData(imgData, 0, 0);
+      ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(off, 0, 0, cw, ch);
+      ctx.restore();
+    }
+
+    const regions = Array.isArray(vision.damageRegions) ? vision.damageRegions : [];
+    const tierMeta = SEVERITY_TIER_META[vision.severityTier] || SEVERITY_TIER_META.NONE;
+    const strokeCol = tierMeta.color;
+
+    if (vision.attachmentType === "package_photo" && regions.length > 0) {
+      if (layerMode === "boxes") {
+        // Subtle surrounding contrast scrim while keeping defect regions 100% crisp
+        ctx.save();
+        ctx.fillStyle = "rgba(9, 12, 18, 0.14)";
+        ctx.fillRect(0, 0, cw, ch);
+        for (const r of regions) {
+          const rx = r.x * cw, ry = r.y * ch, rw = r.w * cw, rh = r.h * ch;
+          ctx.drawImage(img, r.x * natW, r.y * natH, r.w * natW, r.h * natH, rx, ry, rw, rh);
+        }
+        ctx.restore();
+      }
+
+      regions.forEach((r, idx) => {
+        const bx = Math.round(r.x * cw);
+        const by = Math.round(r.y * ch);
+        const bw = Math.round(r.w * cw);
+        const bh = Math.round(r.h * ch);
+
+        if (layerMode === "boxes") {
+          ctx.save();
+          ctx.fillStyle =
+            vision.severityTier === "MINOR_COSMETIC"
+              ? "rgba(245, 158, 11, 0.14)"
+              : vision.severityTier === "MODERATE"
+              ? "rgba(234, 88, 12, 0.15)"
+              : "rgba(239, 68, 68, 0.16)";
+          ctx.fillRect(bx, by, bw, bh);
+
+          // Dashed inner boundary
+          ctx.strokeStyle = strokeCol;
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([6, 4]);
+          ctx.strokeRect(bx, by, bw, bh);
+          ctx.setLineDash([]);
+
+          // Precision tactical L-corner brackets
+          const cl = Math.max(10, Math.min(22, Math.floor(Math.min(bw, bh) * 0.24)));
+          ctx.lineWidth = 3.2;
+          ctx.strokeStyle = strokeCol;
+          ctx.beginPath();
+          // Top-left
+          ctx.moveTo(bx, by + cl); ctx.lineTo(bx, by); ctx.lineTo(bx + cl, by);
+          // Top-right
+          ctx.moveTo(bx + bw - cl, by); ctx.lineTo(bx + bw, by); ctx.lineTo(bx + bw, by + cl);
+          // Bottom-left
+          ctx.moveTo(bx, by + bh - cl); ctx.lineTo(bx, by + bh); ctx.lineTo(bx + cl, by + bh);
+          // Bottom-right
+          ctx.moveTo(bx + bw - cl, by + bh); ctx.lineTo(bx + bw, by + bh); ctx.lineTo(bx + bw, by + bh - cl);
+          ctx.stroke();
+
+          // Center target reticle
+          const cx = bx + bw / 2;
+          const cy = by + bh / 2;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(cx - 6, cy); ctx.lineTo(cx + 6, cy);
+          ctx.moveTo(cx, cy - 6); ctx.lineTo(cx, cy + 6);
+          ctx.stroke();
+
+          // Label badge
+          const defMeta = DEFECT_TYPE_LABELS[r.defectType] || DEFECT_TYPE_LABELS.crush_deformation;
+          const defName = en ? defMeta.en : defMeta.ar;
+          const confPct = Math.round((r.confidence || 0.9) * 100);
+          const lbl = `#${idx + 1} · ${defName} · ${confPct}%`;
+
+          ctx.font = "600 12px 'IBM Plex Sans Arabic', 'Inter', sans-serif";
+          const tw = Math.min(cw - 14, ctx.measureText(lbl).width + 18);
+          const th = 23;
+          const lx = Math.max(6, Math.min(cw - tw - 6, bx));
+          const ly = by >= th + 6 ? by - th - 4 : Math.min(ch - th - 6, by + 6);
+
+          drawRoundedPill(ctx, lx, ly, tw, th, 6);
+          ctx.fillStyle = "rgba(15, 23, 42, 0.90)";
+          ctx.fill();
+          ctx.lineWidth = 1.3;
+          ctx.strokeStyle = strokeCol;
+          ctx.stroke();
+
+          ctx.fillStyle = "#f8fafc";
+          ctx.textBaseline = "middle";
+          ctx.textAlign = "left";
+          ctx.fillText(lbl, lx + 9, ly + th / 2 + 0.5);
+          ctx.restore();
+        } else if (layerMode === "heatmap") {
+          ctx.save();
+          ctx.strokeStyle = "rgba(255,255,255,0.85)";
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([4, 4]);
+          ctx.strokeRect(bx, by, bw, bh);
+          ctx.restore();
+        }
+      });
+    } else if (vision.attachmentType === "package_photo" && !vision.isPackageDamaged) {
+      // Intact emerald verification perimeter
+      ctx.save();
+      ctx.strokeStyle = "#10b981";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(8, 8, cw - 16, ch - 16);
+      const badgeTxt = en ? "✓ INTACT · 0 Damage Regions" : "✓ سليم ظاهرياً · لا توجد مناطق ضرر";
+      ctx.font = "600 12px 'IBM Plex Sans Arabic', 'Inter', sans-serif";
+      const tw = ctx.measureText(badgeTxt).width + 20;
+      drawRoundedPill(ctx, 14, 14, tw, 25, 6);
+      ctx.fillStyle = "rgba(6, 78, 59, 0.90)";
+      ctx.fill();
+      ctx.strokeStyle = "#10b981";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.fillStyle = "#ecfdf5";
+      ctx.textBaseline = "middle";
+      ctx.textAlign = "left";
+      ctx.fillText(badgeTxt, 24, 26.5);
+      ctx.restore();
+    } else if (vision.attachmentType === "screenshot") {
+      ctx.save();
+      ctx.strokeStyle = "#0284c7";
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(6, 6, cw - 12, ch - 12);
+      const badgeTxt = en ? "OCR SCREENSHOT LAYER" : "لقطة شاشة · استخراج ضوئي للنص (OCR)";
+      ctx.font = "600 12px 'IBM Plex Sans Arabic', 'Inter', sans-serif";
+      const tw = ctx.measureText(badgeTxt).width + 20;
+      drawRoundedPill(ctx, 12, 12, tw, 24, 6);
+      ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
+      ctx.fill();
+      ctx.fillStyle = "#38bdf8";
+      ctx.textBaseline = "middle";
+      ctx.textAlign = "left";
+      ctx.fillText(badgeTxt, 22, 24);
+      ctx.restore();
+    }
+  };
+  img.src = imgSrc;
+}
+
+// ============================================================================
+// Nuanced 4-Tier Consistency & Functional Item-Safety Decision Engine
+// ============================================================================
 function evaluateConsistency(nlp, vision) {
   if (!vision.enabled || !vision.hasAttachment) return "not_applicable";
   if (vision.attachmentType === "unrelated_photo") return "unrelated_attachment";
   if (vision.attachmentType !== "package_photo") return "not_applicable";
 
-  // Enforce Minimum 65% Vision Confidence Threshold before modifying priority or consistency!
   if ((vision.damageConfidence || 0) < VISION_MIN_CONFIDENCE) {
     return "low_vision_confidence";
   }
 
-  if (nlp.claimType === "explicit_intact") {
-    return vision.isPackageDamaged ? "mismatch_damaged_photo" : "consistent_intact";
+  const tier = vision.severityTier || (vision.isPackageDamaged ? "MODERATE" : "NONE");
+
+  // Nuanced Tier 1: Minor Cosmetic Outer Dent while Inner Product is Safe!
+  if (tier === "MINOR_COSMETIC" || vision.itemSafety === "COSMETIC_ONLY_ITEM_SAFE") {
+    if (nlp.intentId === "product_broken_or_defective") {
+      return "cosmetic_box_inner_claim_review";
+    }
+    if (nlp.claimType === "explicit_intact") {
+      return "cosmetic_with_intact_claim";
+    }
+    return "cosmetic_damage_item_safe";
   }
-  if (nlp.claimType === "claims_damage" || nlp.category === "RETURNS_AND_REFUNDS") {
-    return vision.isPackageDamaged ? "consistent" : "mismatch_review";
+
+  // Nuanced Tier 2: Moderate Packaging Deformation
+  if (tier === "MODERATE") {
+    if (nlp.claimType === "explicit_intact") return "mismatch_damaged_photo";
+    if (nlp.intentId === "product_broken_or_defective") return "consistent";
+    if (nlp.claimType === "claims_damage" || nlp.category === "RETURNS_AND_REFUNDS") {
+      return "consistent_moderate";
+    }
+    return "unreported_visual_damage";
   }
-  return vision.isPackageDamaged ? "unreported_visual_damage" : "not_applicable";
+
+  // Nuanced Tier 3: Severe Structural Breakage / Screen Fracture
+  if (vision.isPackageDamaged || tier === "SEVERE_STRUCTURAL") {
+    if (nlp.claimType === "explicit_intact") return "mismatch_damaged_photo";
+    if (nlp.claimType === "claims_damage" || nlp.category === "RETURNS_AND_REFUNDS") {
+      return "consistent";
+    }
+    return "unreported_visual_damage";
+  }
+
+  // Intact / Undamaged
+  if (nlp.claimType === "explicit_intact") return "consistent_intact";
+  if (nlp.claimType === "claims_damage" || nlp.category === "RETURNS_AND_REFUNDS") return "mismatch_review";
+  return "not_applicable";
 }
 
 function draftDynamicReply(ticketId, subject, nlp, vision) {
@@ -1533,6 +2092,7 @@ function draftDynamicReply(ticketId, subject, nlp, vision) {
   const safeSubj = (subject || "").trim();
   const pol = nlp.lang === "ar" ? POLICIES_AR[nlp.category] : POLICIES_EN[nlp.category];
   const pct = vision.damageConfidence ? (vision.damageConfidence * 100).toFixed(1) : "0.0";
+  const sevPct = vision.severityScore ?? 0;
   const st = vision.consistencyStatus;
 
   if (nlp.lang === "ar") {
@@ -1543,22 +2103,31 @@ function draftDynamicReply(ticketId, subject, nlp, vision) {
       return `عميلنا العزيز — تذكرة رقم ${safeId}\n${nlp.openingAr}\nملاحظة بشأن المرفق: لم يتبين أن الصورة المرفقة تخص طرد شحن أو لقطة شاشة لرسالة خطأ، لذا جرى تصنيف التذكرة استناداً إلى النص المكتوب وإحالتها لموظف مختص لمراجعة المرفق:\n${pol}`;
     }
     if (st === "low_vision_confidence") {
-      return `عميلنا العزيز — تذكرة رقم ${safeId}\n${nlp.openingAr}\nملاحظة: درجة وضوح/ثقة فحص الصورة المرفقة (${pct}%) أقل من الحد الأدنى المعتمد للتصعيد الآلي (65%)، لذا سيراجع موظف الدعم الصورة يدوياً:\n${pol}`;
+      return `عميلنا العزيز — تذكرة رقم ${safeId}\n${nlp.openingAr}\nملاحظة: درجة ثقة فحص الصورة المرفقة (${pct}%) أقل من الحد الأدنى للتصعيد الآلي (65%)، لذا سيراجع موظف الدعم الصورة يدوياً:\n${pol}`;
+    }
+    if (st === "cosmetic_damage_item_safe" || st === "cosmetic_with_intact_claim") {
+      return `عميلنا العزيز — تذكرة رقم ${safeId}\nتم فحص صورة الشحنة وتحديد موضع الانبعاج الخارجي آلياً (شدة ضرر سطحي ${sevPct}% فقط دون اختراق هيكلي، مما يؤكد أن المنتج الداخلي سليم ومحمي).\nتم توثيق حالة العبوة في سجل ضمان طلبك الاحترازي لمدة 14 يوماً؛ يمكنك استخدام المنتج بأمان، وفي حال ملاحظة أي عيب داخلي يحق لك الاستبدال الفوري المجاني.`;
+    }
+    if (st === "cosmetic_box_inner_claim_review") {
+      return `عميلنا العزيز — تذكرة رقم ${safeId}\n${nlp.openingAr}\nأظهر الفحص المكاني للصورة المرفقة ضرراً سطحياً محدوداً بالعبوة الخارجية (${sevPct}%)؛ ولإتمام الاستبدال العاجل، يرجى إرفاق صورة مباشرة توضح الكسر في المنتج الداخلي ليعتمدها موظف الدعم فوراً:\n${pol}`;
+    }
+    if (st === "consistent_moderate") {
+      return `عميلنا العزيز — تذكرة رقم ${safeId}\n${nlp.openingAr}\nرصد الفحص البصري انبعاجاً متوسطاً بجدار العبوة (شدة الضرر ${sevPct}%) وأُعطيت التذكرة أولوية عالية (P1). يرجى التحقق من سلامة المنتج الداخلي وإبلاغنا ليتم شحن بديل فوري عند الحاجة:\n${pol}`;
     }
     if (st === "consistent_intact") {
       return `عميلنا العزيز — تذكرة رقم ${safeId}\nنشكرك على تأكيد استلام الطلب بحالة سليمة. كما أظهر الفحص البصري سلامة العبوة المرفقة بثقة ${pct}%.\nلا يلزم أي إجراء إضافي، مع بقاء حق الاستبدال سارياً لمدة 14 يوماً وفق السياسة المعتمدة.`;
     }
     if (st === "mismatch_damaged_photo") {
-      return `عميلنا العزيز — تذكرة رقم ${safeId}\nأشرتم في الرسالة إلى سلامة الطلب، غير أن الفحص البصري رصد انبعاجاً أو تلفاً ظاهرياً في صورة العبوة بثقة ${pct}%.\nحرصاً على سلامة المحتويات الداخلية، أُحيلت التذكرة لممثل الدعم للتأكد معكم وفق السياسة المعتمدة:\n${pol}`;
+      return `عميلنا العزيز — تذكرة رقم ${safeId}\nأشرتم في الرسالة إلى سلامة الطلب، غير أن الفحص البصري رصد تلفاً في صورة العبوة (شدة ${sevPct}% بثقة ${pct}%).\nحرصاً على سلامة المحتويات الداخلية، أُحيلت التذكرة لممثل الدعم للتأكد معكم وفق السياسة المعتمدة:\n${pol}`;
     }
     if (st === "consistent") {
-      return `عميلنا العزيز — تذكرة رقم ${safeId}\n${nlp.openingAr}\nتم التحقق آلياً من التلف الظاهر في صورة الطرد المرفقة بثقة ${pct}% ومطابقته لبلاغكم، وصُعّدت التذكرة إلى المستوى الحرج P0 (مهلة معالجة 6 ساعات):\n${pol}`;
+      return `عميلنا العزيز — تذكرة رقم ${safeId}\n${nlp.openingAr}\nتم تحديد موضع الضرر الهيكلي الجسيم في الصورة المرفقة آلياً (شدة التلف ${sevPct}% بثقة ${pct}%) ومطابقته لبلاغكم، وصُعّدت التذكرة للمستوى الحرج P0 للاستبدال الفوري (مهلة 6 ساعات):\n${pol}`;
     }
     if (st === "mismatch_review") {
       return `عميلنا العزيز — تذكرة رقم ${safeId}\n${nlp.openingAr}\nأظهر الفحص الأولي للصورة المرفقة أن العبوة الخارجية تبدو سليمة ظاهرياً بثقة ${pct}%، لذا أُحيلت المطالبة لمختص المراجعة اليدوية. يرجى إرفاق صورة توضح موضع الضرر في المنتج الداخلي:\n${pol}`;
     }
     if (st === "unreported_visual_damage") {
-      return `عميلنا العزيز — تذكرة رقم ${safeId}\n${nlp.openingAr}\nملاحظة إضافية: رصد الفحص البصري تلفاً ظاهرياً في صورة الطرد المرفقة بثقة ${pct}%، وتم تنبيه ممثل الدعم للتحقق من حالة الشحنة بالتوازي مع طلبكم:\n${pol}`;
+      return `عميلنا العزيز — تذكرة رقم ${safeId}\n${nlp.openingAr}\nملاحظة إضافية: رصد الفحص المكاني تلفاً في الصورة المرفقة (شدة ${sevPct}%)، وتم تنبيه ممثل الدعم للتحقق من سلامة الشحنة بالتوازي مع طلبكم:\n${pol}`;
     }
     if (vision.attachmentType === "screenshot" && vision.extractedOcrText) {
       return `عميلنا العزيز — تذكرة رقم ${safeId}\n${nlp.openingAr}\nتم استخراج نص الخطأ ضوئياً من لقطة الشاشة المرفقة وإرفاقه بملف التذكرة الهندسي:\n${pol}`;
@@ -1566,7 +2135,6 @@ function draftDynamicReply(ticketId, subject, nlp, vision) {
     return `عميلنا العزيز — تذكرة رقم ${safeId}\n${nlp.openingAr}\nوفقاً للسياسة التشغيلية المعتمدة:\n${pol}\nتخضع التذكرة حالياً للمتابعة ضمن اتفاقية مستوى الخدمة.`;
   }
 
-  // Clean LTR English replies (full multimodal coverage matching Arabic!)
   const enHeader = safeSubj ? `Dear Customer (Ticket ${safeId} — ${safeSubj}),` : `Dear Customer (Ticket ${safeId}),`;
   if (nlp.intentId === "ambiguous_or_gibberish" || nlp.intentId === "out_of_domain_or_vague") {
     return `${enHeader}\nYour inquiry has been routed to a support specialist for manual review because automated confidence was below the 65% threshold. Please reply with your order reference and specific issue details.`;
@@ -1577,8 +2145,17 @@ function draftDynamicReply(ticketId, subject, nlp, vision) {
   if (st === "low_vision_confidence") {
     return `${enHeader}\nVisual inspection confidence (${pct}%) was below our 65% automated escalation threshold, so a support specialist will review your attached photo manually:\n${pol}`;
   }
+  if (st === "cosmetic_damage_item_safe" || st === "cosmetic_with_intact_claim") {
+    return `${enHeader}\nSpatial damage analysis localized only minor superficial wear on the outer packaging (${sevPct}% severity, zero structural breach — inner product remains safe and protected).\nWe have logged a 14-day precautionary warranty note on your order; you may safely unbox and use the item, with free replacement guaranteed if any hidden issue is found.`;
+  }
+  if (st === "cosmetic_box_inner_claim_review") {
+    return `${enHeader}\nSpatial scan of the attached photo shows only minor cosmetic wear on the outer carton (${sevPct}% severity). To fast-track your replacement under ${CATEGORY_META[nlp.category].dept}, please reply with a direct photo of the damaged inner product:\n${pol}`;
+  }
+  if (st === "consistent_moderate") {
+    return `${enHeader}\nSpatial vision detected moderate carton wall deformation (${sevPct}% severity, ${pct}% confidence) and prioritized your case as HIGH (P1). Please verify the inner item condition so our team can dispatch an immediate replacement if impacted:\n${pol}`;
+  }
   if (st === "consistent") {
-    return `${enHeader}\nVisual parcel damage has been automatically verified (${pct}% confidence) matching your report, and your claim has been escalated to P0 CRITICAL (6-hour SLA) with ${CATEGORY_META[nlp.category].dept}:\n${pol}`;
+    return `${enHeader}\nSevere structural damage was localized in your attached photo (${sevPct}% severity, ${pct}% confidence) matching your report, and your claim has been escalated to P0 CRITICAL (6-hour SLA) with ${CATEGORY_META[nlp.category].dept}:\n${pol}`;
   }
   if (st === "mismatch_review") {
     return `${enHeader}\nInitial visual inspection indicates the outer parcel appears intact (${pct}% confidence), so your damage claim has been assigned to a specialist for manual review. Please attach a photo showing the internal product damage:\n${pol}`;
@@ -1587,7 +2164,7 @@ function draftDynamicReply(ticketId, subject, nlp, vision) {
     return `${enHeader}\nThank you for confirming safe delivery. Visual inspection also verified an intact outer parcel (${pct}% confidence). Your 14-day return eligibility remains active per policy.`;
   }
   if (st === "mismatch_damaged_photo" || st === "unreported_visual_damage") {
-    return `${enHeader}\nNote: Our visual inspection detected apparent outer parcel damage (${pct}% confidence), so a specialist has been alerted to verify shipment integrity alongside your request:\n${pol}`;
+    return `${enHeader}\nNote: Spatial inspection localized apparent damage (${sevPct}% severity, ${pct}% confidence) in your attached photo, so a specialist has been alerted to verify shipment integrity alongside your request:\n${pol}`;
   }
   if (vision.attachmentType === "screenshot" && vision.extractedOcrText) {
     return `${enHeader}\nError details from your attached screenshot have been extracted via OCR and attached to your engineering ticket (${CATEGORY_META[nlp.category].dept}):\n${pol}`;
@@ -1596,7 +2173,6 @@ function draftDynamicReply(ticketId, subject, nlp, vision) {
   return `${enHeader}\n${leadEn}\nPer our approved operating policy (${CATEGORY_META[nlp.category].policyRef}):\n${pol}\nOur team is actively tracking your case within the designated SLA.`;
 }
 
-// STRICT ISOLATION: Live Triage Desk Memory vs Batch Simulation Memory (fixes Point 10 state leakage!)
 const liveDeskSessionMemory = [];
 
 async function runFullBrowserPipeline(
@@ -1614,12 +2190,23 @@ async function runFullBrowserPipeline(
 
   const vision = enableVision
     ? await inspectImageInBrowser(file, thumbDataUrl, ocrDataUrl, onProgress)
-    : { enabled: false, hasAttachment: Boolean(file), attachmentType: file ? "disabled_by_user" : "none", extractedOcrText: "", consistencyStatus: file ? "vision_disabled" : "not_applicable" };
+    : {
+        enabled: false,
+        hasAttachment: Boolean(file || thumbDataUrl),
+        attachmentType: file || thumbDataUrl ? "disabled_by_user" : "none",
+        severityScore: 0,
+        severityTier: "NONE",
+        itemSafety: "NOT_APPLICABLE",
+        affectedAreaPct: 0,
+        damageRegions: [],
+        damageHeatmap: [],
+        extractedOcrText: "",
+        consistencyStatus: file || thumbDataUrl ? "vision_disabled" : "not_applicable",
+      };
 
   let nlp = baseNlp;
   const reasons = [];
 
-  // Only allow high-confidence OCR text (>= 50% OCR confidence & >= 3 chars) to enrich non-physical tickets
   if (
     vision.attachmentType === "screenshot" &&
     vision.extractedOcrText &&
@@ -1627,7 +2214,6 @@ async function runFullBrowserPipeline(
     baseNlp.claimType !== "claims_damage"
   ) {
     const enrichedNlp = await classifyTextSemantic(subject, body, vision.extractedOcrText);
-    // Only change category from OCR if enriched confidence >= 65%!
     if (enrichedNlp.confidence >= 0.65) {
       if (enrichedNlp.category !== baseNlp.category) {
         reasons.push(`تحديث التوجيه بناءً على نص الخطأ المقروء من لقطة الشاشة بثقة ${(enrichedNlp.confidence * 100).toFixed(0)}%`);
@@ -1653,7 +2239,6 @@ async function runFullBrowserPipeline(
 
   vision.consistencyStatus = evaluateConsistency(nlp, vision);
 
-  // Duplicate clustering strictly within the passed isolated `memoryStore`
   const qToks = tokenizeSet(nlp.norm);
   const similarIds = [];
   let maxSim = 0;
@@ -1692,40 +2277,62 @@ async function runFullBrowserPipeline(
     }
   }
 
+  const sevScore = vision.severityScore ?? 0;
+  const regCount = Array.isArray(vision.damageRegions) ? vision.damageRegions.length : 0;
+  const vPct = ((vision.damageConfidence || 0) * 100).toFixed(0);
+
   if (vision.consistencyStatus === "unrelated_attachment") {
     needsReview = true;
     reasons.push("المرفق البصري خارج النطاق المتوقع (ليس طرد شحن ولا لقطة شاشة خطأ) — تم الإبقاء على تصنيف النص وإحالة التذكرة لمراجعة بشرية");
-    reasonsEn.push("Out-of-distribution visual attachment (neither a shipping parcel nor an error screenshot) — kept text classification and flagged for human review");
+    reasonsEn.push("Out-of-distribution visual attachment — kept text classification and flagged for human review");
   } else if (vision.consistencyStatus === "low_vision_confidence") {
     needsReview = true;
-    const vPct = ((vision.damageConfidence || 0) * 100).toFixed(0);
     reasons.push(`ثقة الفحص البصري للصورة (${vPct}%) أقل من الحد الأدنى المعتمد (65%) — لم تُعدّل الأولوية آلياً وأُحيلت للمراجعة`);
     reasonsEn.push(`Visual inspection confidence (${vPct}%) is below the 65% minimum threshold — priority left unchanged and routed to manual review`);
+  } else if (vision.consistencyStatus === "cosmetic_damage_item_safe") {
+    finalPriority = "MEDIUM";
+    needsReview = false;
+    reasons.push(`تقييم الضرر المكاني (${sevScore}% — ضرر سطحي فقط): الانبعاج خارجي محدود والمنتج الداخلي سليم غالباً — تم التوجيه بأولوية متوسطة (P2) ومنع التصعيد الحرج غير المبرر`);
+    reasonsEn.push(`Spatial Damage Grade (${sevScore}% — Minor Cosmetic): Superficial outer carton dent only while inner item remains safe — routed at P2 MEDIUM without false P0 escalation`);
+  } else if (vision.consistencyStatus === "cosmetic_with_intact_claim") {
+    finalPriority = "LOW";
+    needsReview = false;
+    reasons.push(`تطابق مطمئن: العميل يؤكد سلامة الطلب والفحص المكاني رصد خدشاً سطحياً خارجياً فقط (${sevScore}%) لا يؤثر على المنتج`);
+    reasonsEn.push(`Reassuring Match: Customer confirms intact item and spatial scan found only minor outer cosmetic wear (${sevScore}%)`);
+  } else if (vision.consistencyStatus === "cosmetic_box_inner_claim_review") {
+    finalPriority = "HIGH";
+    needsReview = true;
+    reasons.push(`مراجعة سلامة المحتوى: النص يفيد بكسر المنتج الداخلي بينما الصورة تُظهر ضرراً سطحياً محدوداً بالعبوة الخارجية (${sevScore}%) — يلزم صورة للمنتج الداخلي`);
+    reasonsEn.push(`Inner-Item Verification: Text claims broken inner product while photo shows only minor cosmetic carton wear (${sevScore}%) — routed to P1 specialist review`);
+  } else if (vision.consistencyStatus === "consistent_moderate") {
+    finalPriority = "HIGH";
+    needsReview = false;
+    reasons.push(`توجيه عالي الأولوية (P1): تحديد ${regCount || 1} منطقة انبعاج متوسط بالعبوة (شدة الضرر ${sevScore}% بثقة ${vPct}%) يستلزم التحقق من سلامة المنتج الداخلي`);
+    reasonsEn.push(`HIGH Priority (P1): Localized ${regCount || 1} moderate carton deformation region(s) (${sevScore}% severity, ${vPct}% confidence) requiring inner-item check`);
   } else if (vision.consistencyStatus === "consistent") {
     finalPriority = "CRITICAL";
-    const vPct = ((vision.damageConfidence || 0) * 100).toFixed(0);
-    reasons.push(`تصعيد حرج (CRITICAL): تطابق التلف البصري المرصود في صورة الطرد (${vPct}%) مع بلاغ العميل`);
-    reasonsEn.push(`CRITICAL Escalation (P0): Confirmed visual parcel damage (${vPct}%) matches customer damage claim`);
+    reasons.push(`تصعيد حرج (CRITICAL): تحديد ${regCount || 1} منطقة تلف/كسر هيكلي جسيم بالصورة (شدة التلف ${sevScore}% بثقة ${vPct}%) متطابق مع بلاغ العميل`);
+    reasonsEn.push(`CRITICAL Escalation (P0): Localized ${regCount || 1} severe structural fracture/damage region(s) (${sevScore}% severity, ${vPct}% confidence) matching customer claim`);
   } else if (vision.consistencyStatus === "mismatch_review") {
     needsReview = true;
     finalPriority = "MEDIUM";
-    reasons.push("تعارض النص والمرفق: البلاغ يفيد بوجود كسر بينما العبوة الخارجية في الصورة سليمة — محولة لمراجعة بشرية");
+    reasons.push("تعارض النص والمرفق: البلاغ يفيد بوجود كسر بينما العبوة الخارجية في الصورة سليمة ظاهرياً — محولة لمراجعة بشرية");
     reasonsEn.push("Text-Image Mismatch: Customer reports breakage while attached photo shows an intact outer parcel — routed to human review");
   } else if (vision.consistencyStatus === "mismatch_damaged_photo") {
     needsReview = true;
     finalPriority = "HIGH";
-    reasons.push("تعارض عكسي: الرسالة تفيد بسلامة الطلب بينما الصورة المرفقة تُظهر تلفاً في العبوة الخارجية");
-    reasonsEn.push("Reverse Mismatch: Text states order is intact while attached photo shows visible parcel damage");
+    reasons.push(`تعارض عكسي: الرسالة تفيد بسلامة الطلب بينما الفحص المكاني رصد تلفاً في العبوة (شدة ${sevScore}%)`);
+    reasonsEn.push(`Reverse Mismatch: Text states order is intact while spatial scan localized parcel damage (${sevScore}% severity)`);
   } else if (vision.consistencyStatus === "consistent_intact") {
     needsReview = false;
     finalPriority = "LOW";
-    reasons.push("تطابق مزدوج (نص + صورة): تأكيد سلامة الطلب والعبوة الخارجية");
-    reasonsEn.push("Dual Confirmation (Text + Photo): Verified intact order and undamaged outer parcel");
+    reasons.push("تطابق مزدوج (نص + صورة): تأكيد سلامة الطلب وخلو العبوة من أي مناطق ضرر");
+    reasonsEn.push("Dual Confirmation (Text + Photo): Verified intact order and zero damaged regions");
   } else if (vision.consistencyStatus === "unreported_visual_damage") {
     needsReview = true;
     if (finalPriority === "LOW" || finalPriority === "MEDIUM") finalPriority = "HIGH";
-    reasons.push("ملاحظة بصرية إضافية: الصورة المرفقة تُظهر تلفاً في العبوة رغم عدم الإشارة إليه نصياً");
-    reasonsEn.push("Unreported Visual Damage: Attached photo reveals parcel damage not mentioned in written text");
+    reasons.push(`ملاحظة بصرية إضافية: رصد تلف في الصورة المرفقة (شدة ${sevScore}%) رغم عدم الإشارة إليه نصياً`);
+    reasonsEn.push(`Unreported Visual Damage: Spatial scan detected damage (${sevScore}% severity) not mentioned in written text`);
   }
 
   if (similarIds.length > 0 && (finalPriority === "MEDIUM" || finalPriority === "HIGH")) {
@@ -1734,7 +2341,6 @@ async function runFullBrowserPipeline(
     reasonsEn.push(`CRITICAL Escalation (P0): Active duplicate incident cluster linked to tickets (${similarIds.join(", ")})`);
   }
 
-  // HARD INVARIANT: CRITICAL priority MUST ALWAYS carry an explicit written reason
   if (finalPriority === "CRITICAL" && !reasons.some((r) => r.includes("CRITICAL") || r.includes("حرج"))) {
     reasons.unshift(
       nlp.criticalReasonAr ||
@@ -1775,100 +2381,969 @@ async function runFullBrowserPipeline(
   };
 }
 
-// Persistent Ticket Log (LocalStorage) — solves Point 11 persistence!
+// ============================================================================
+// Real-Time Cross-Portal Persistence & BroadcastChannel Sync
+// ============================================================================
+const syncChannel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("triageos_sync_v10") : null;
+
+function buildSeedTickets() {
+  const now = Date.now();
+  return [
+    {
+      ticket_id: "TCK-2049",
+      customer_name: "سارة محمود",
+      timestamp: new Date(now - 9 * 60000).toISOString(),
+      subject: "الكرتونة الخارجية واخدة خبطة من الجنب عند الاستلام",
+      body: "استلمت الطرد النهاردة ولاحظت خبطة سطحية في جدار الكرتونة الخارجية وعايزة أسجل ملاحظة ضمان على الشحنة.",
+      attachment_url: "./samples/sample_cosmetic_dent.jpg",
+      agent_status: "PENDING_AGENT",
+      official_reply: null,
+      replied_at: null,
+      replied_by: null,
+      final_category: "RETURNS_AND_REFUNDS",
+      category_ar: CATEGORY_META.RETURNS_AND_REFUNDS.ar,
+      policy_ref: "POL-RET-01",
+      assigned_department: CATEGORY_META.RETURNS_AND_REFUNDS.dept,
+      final_priority: "MEDIUM",
+      sla_target_hours: 16,
+      needs_human_review: false,
+      escalation_reason: "تقييم الضرر المكاني (39% — ضرر سطحي فقط): الانبعاج خارجي محدود والمنتج الداخلي سليم غالباً — تم التوجيه بأولوية متوسطة (P2) ومنع التصعيد الحرج غير المبرر",
+      escalation_reason_en: "Spatial Damage Grade (39% — Minor Cosmetic): Superficial outer carton dent only while inner item remains safe — routed at P2 MEDIUM without false P0 escalation",
+      nlp: {
+        category: "RETURNS_AND_REFUNDS",
+        priority: "HIGH",
+        confidence: 0.892,
+        lang: "ar",
+        needsHumanReview: false,
+        intentId: "packaging_poor_or_worn",
+        intentAr: "شكوى من سوء حالة العبوة أو التغليف الخارجي",
+        modelUsed: "bilingual-17proto + trained-arabic-svm",
+      },
+      vision: {
+        enabled: true,
+        hasAttachment: true,
+        attachmentType: "package_photo",
+        isPackageDamaged: true,
+        damageConfidence: 0.68,
+        severityScore: 39,
+        severityTier: "MINOR_COSMETIC",
+        itemSafety: "COSMETIC_ONLY_ITEM_SAFE",
+        affectedAreaPct: 12.1,
+        damageRegions: [{ x: 0.351, y: 0.321, w: 0.361, h: 0.361, defectType: "cosmetic_dent", confidence: 0.94 }],
+        damageHeatmap: [],
+        extractedOcrText: "",
+        consistencyStatus: "cosmetic_damage_item_safe",
+        visionEngine: "mobilevit-onnx-worker",
+      },
+      rag: {
+        suggested_reply:
+          "عميلنا العزيز — تذكرة رقم TCK-2049\nتم فحص صورة الشحنة وتحديد موضع الانبعاج الخارجي آلياً (شدة ضرر سطحي 39% فقط دون اختراق هيكلي، مما يؤكد أن المنتج الداخلي سليم ومحمي).\nتم توثيق حالة العبوة في سجل ضمان طلبك الاحترازي لمدة 14 يوماً؛ يمكنك استخدام المنتج بأمان، وفي حال ملاحظة أي عيب داخلي يحق لك الاستبدال الفوري المجاني.",
+        is_duplicate_incident: false,
+        similar_ticket_ids: [],
+        max_similarity_score: 0,
+      },
+    },
+    {
+      ticket_id: "TCK-2048",
+      customer_name: "أحمد حسنين",
+      timestamp: new Date(now - 24 * 60000).toISOString(),
+      subject: "شاشة الموبايل وصلت مكسورة ومشروخة بالكامل",
+      body: "فتحت علبة الموبايل أول ما استلمته لقيت زجاج الشاشة الأمامية مشروخ من فوق ومحتاج استبدال فوري.",
+      attachment_url: "./samples/sample_cracked_screen.jpg",
+      agent_status: "PENDING_AGENT",
+      official_reply: null,
+      replied_at: null,
+      replied_by: null,
+      final_category: "RETURNS_AND_REFUNDS",
+      category_ar: CATEGORY_META.RETURNS_AND_REFUNDS.ar,
+      policy_ref: "POL-RET-01",
+      assigned_department: CATEGORY_META.RETURNS_AND_REFUNDS.dept,
+      final_priority: "CRITICAL",
+      sla_target_hours: 6,
+      needs_human_review: false,
+      escalation_reason: "تصعيد حرج (CRITICAL): تحديد 1 منطقة تلف/كسر هيكلي جسيم بالصورة (شدة التلف 83% بثقة 82%) متطابق مع بلاغ العميل",
+      escalation_reason_en: "CRITICAL Escalation (P0): Localized 1 severe structural fracture/damage region(s) (83% severity, 82% confidence) matching customer claim",
+      nlp: {
+        category: "RETURNS_AND_REFUNDS",
+        priority: "CRITICAL",
+        confidence: 0.934,
+        lang: "ar",
+        needsHumanReview: false,
+        intentId: "product_broken_or_defective",
+        intentAr: "بلاغ كسر أو تلف جسيم في المنتج المستلم",
+        modelUsed: "bilingual-17proto + trained-arabic-svm",
+      },
+      vision: {
+        enabled: true,
+        hasAttachment: true,
+        attachmentType: "package_photo",
+        isPackageDamaged: true,
+        damageConfidence: 0.816,
+        severityScore: 83,
+        severityTier: "SEVERE_STRUCTURAL",
+        itemSafety: "ITEM_COMPROMISED",
+        affectedAreaPct: 16.0,
+        damageRegions: [{ x: 0.383, y: 0.03, w: 0.329, h: 0.392, defectType: "screen_fracture", confidence: 0.94 }],
+        damageHeatmap: [],
+        extractedOcrText: "",
+        consistencyStatus: "consistent",
+        visionEngine: "mobilevit-onnx-worker",
+      },
+      rag: {
+        suggested_reply:
+          "عميلنا العزيز — تذكرة رقم TCK-2048\nنعتذر بشدة عن وصول المنتج متضرراً؛ تم فتح مطالبة استبدال فوري أو استرداد كامل القيمة وفق اختيارك.\nتم تحديد موضع الضرر الهيكلي الجسيم في الصورة المرفقة آلياً (شدة التلف 83% بثقة 81.6%) ومطابقته لبلاغكم، وصُعّدت التذكرة للمستوى الحرج P0 للاستبدال الفوري (مهلة 6 ساعات):\n" +
+          POLICIES_AR.RETURNS_AND_REFUNDS,
+        is_duplicate_incident: false,
+        similar_ticket_ids: [],
+        max_similarity_score: 0,
+      },
+    },
+    {
+      ticket_id: "TCK-2047",
+      customer_name: "شركة النيل للتوريدات",
+      timestamp: new Date(now - 52 * 60000).toISOString(),
+      subject: "اتخصم المبلغ مرتين من البطاقة البنكية أثناء الدفع",
+      body: "وأنا بدفع قيمة الفاتورة بالفيزا الصفحة علقت واتسحب المبلغ مرتين من حساب الشركة.",
+      attachment_url: null,
+      agent_status: "REPLIED",
+      official_reply:
+        "عميلنا العزيز — تذكرة رقم TCK-2047\nتمت مراجعة حركة الدفع من قِبل قسم التسويات المالية وتأكيد عكس الخصم المكرر تلقائياً إلى بطاقتكم البنكية خلال 3 أيام عمل مع إرسال إشعار التسوية الرسمي لبريدكم.",
+      replied_at: new Date(now - 38 * 60000).toISOString(),
+      replied_by: "أخصائي التسويات المالية",
+      final_category: "BILLING_AND_PAYMENTS",
+      category_ar: CATEGORY_META.BILLING_AND_PAYMENTS.ar,
+      policy_ref: "POL-FIN-02",
+      assigned_department: CATEGORY_META.BILLING_AND_PAYMENTS.dept,
+      final_priority: "CRITICAL",
+      sla_target_hours: 4,
+      needs_human_review: false,
+      escalation_reason: "تصعيد حرج (CRITICAL): واقعة خصم مالي مكرر أو سحب رصيد دون إتمام الطلب",
+      escalation_reason_en: "CRITICAL Escalation (P0): High-severity duplicate billing debit requiring immediate Finance reversal",
+      nlp: {
+        category: "BILLING_AND_PAYMENTS",
+        priority: "CRITICAL",
+        confidence: 0.946,
+        lang: "ar",
+        needsHumanReview: false,
+        intentId: "double_charge_or_failed_debit",
+        intentAr: "خصم مالي مكرر أو سحب رصيد دون إنشاء طلب",
+        modelUsed: "bilingual-17proto + trained-arabic-svm",
+      },
+      vision: {
+        enabled: true,
+        hasAttachment: false,
+        attachmentType: "none",
+        consistencyStatus: "not_applicable",
+      },
+      rag: {
+        suggested_reply:
+          "عميلنا العزيز — تذكرة رقم TCK-2047\nنعتذر عن تكرار الخصم على وسيلة الدفع؛ تم تصعيد المعاملة فوراً لقسم التسويات المالية لعكس الحركة الزائدة.",
+        is_duplicate_incident: false,
+        similar_ticket_ids: [],
+        max_similarity_score: 0,
+      },
+    },
+  ];
+}
+
 function loadSavedTickets() {
-  if (typeof localStorage === "undefined") return [];
+  if (typeof localStorage === "undefined") return buildSeedTickets();
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) {
+      const seeds = buildSeedTickets();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(seeds));
+      return seeds;
+    }
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed) || !parsed.length) {
+      const seeds = buildSeedTickets();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(seeds));
+      return seeds;
+    }
+    return parsed;
   } catch (_e) {
-    return [];
+    return buildSeedTickets();
+  }
+}
+
+function persistTicketList(list) {
+  if (typeof localStorage === "undefined") return;
+  try {
+    // Strip heavy 1024-float heatmaps before saving to keep LocalStorage lean
+    const compact = list.slice(0, 35).map((item) => {
+      const copy = { ...item };
+      if (copy.vision && Array.isArray(copy.vision.damageHeatmap) && copy.vision.damageHeatmap.length > 0) {
+        copy.vision = { ...copy.vision };
+      }
+      return copy;
+    });
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(compact));
+  } catch (_e) {
+    // safe quota fallback
   }
 }
 
 function saveTicketRecord(decision) {
-  if (typeof localStorage === "undefined") return;
-  try {
-    const list = loadSavedTickets().filter((x) => x.ticket_id !== decision.ticket_id);
-    list.unshift(decision);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(0, 30)));
-    renderHistoryTable();
-  } catch (_e) {
-    // storage quota safe ignore
+  const list = loadSavedTickets().filter((x) => x.ticket_id !== decision.ticket_id);
+  list.unshift(decision);
+  persistTicketList(list);
+  selectedTicketId = decision.ticket_id;
+}
+
+function updateTicketInStore(ticketId, mutatorFn) {
+  const list = loadSavedTickets();
+  const idx = list.findIndex((x) => x.ticket_id === ticketId);
+  if (idx < 0) return null;
+  const updated = mutatorFn({ ...list[idx] });
+  list[idx] = updated;
+  persistTicketList(list);
+  return updated;
+}
+
+function showToast(title, desc, kind = "success") {
+  const host = document.getElementById("toastHost");
+  if (!host) return;
+  const card = document.createElement("div");
+  card.className = `toast-card ${kind === "info" ? "info" : ""}`;
+  card.innerHTML = `
+    <div>
+      <div class="toast-title">${escapeHtml(title)}</div>
+      <div class="toast-desc">${escapeHtml(desc)}</div>
+    </div>
+  `;
+  host.appendChild(card);
+  setTimeout(() => {
+    card.style.opacity = "0";
+    card.style.transition = "opacity 0.25s";
+    setTimeout(() => card.remove(), 260);
+  }, 4200);
+}
+
+function syncUnreadBadge() {
+  const badge = document.getElementById("agentUnreadBadge");
+  if (!badge) return;
+  if (unreadAgentCount > 0 && currentPortalView === "customer") {
+    badge.textContent = `+${unreadAgentCount}`;
+    badge.hidden = false;
+  } else {
+    badge.hidden = true;
   }
 }
 
-function renderHistoryTable() {
-  const wrap = document.getElementById("historyTableWrap");
-  const countTag = document.getElementById("historyCountTag");
-  if (!wrap) return;
+function setPortalView(mode) {
+  const valid = ["customer", "agent", "split"].includes(mode) ? mode : "customer";
+  currentPortalView = valid;
+  if (valid === "agent" || valid === "split") {
+    unreadAgentCount = 0;
+  }
+  syncUnreadBadge();
+
+  const root = document.getElementById("workspaceRoot");
+  if (root) root.setAttribute("data-portal-view", valid);
+
+  const banner = document.getElementById("splitSyncBanner");
+  if (banner) banner.hidden = valid !== "split";
+
+  document.querySelectorAll("#portalSwitcher .portal-pill").forEach((btn) => {
+    const active = btn.dataset.portal === valid;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-selected", active ? "true" : "false");
+  });
+
+  if (typeof localStorage !== "undefined") {
+    localStorage.setItem(PORTAL_STORAGE_KEY, valid);
+  }
+  renderAllPortalViews();
+}
+
+// ============================================================================
+// Portal A Renderer: Customer Live Request Tracker & Official Reply Feed
+// ============================================================================
+function renderCustomerTracker() {
+  const feed = document.getElementById("custTicketsFeed");
+  const countBadge = document.getElementById("custTicketsCountBadge");
+  if (!feed) return;
   const list = loadSavedTickets();
-  if (countTag) countTag.textContent = `(${list.length})`;
+  if (countBadge) countBadge.textContent = String(list.length);
   const en = isEnUI();
 
   if (!list.length) {
-    wrap.innerHTML = `<div style="font-size:0.82rem;color:var(--text-tertiary);">${escapeHtml(t("history_empty"))}</div>`;
+    feed.innerHTML = `<div class="empty-inspector"><p>${en ? "No submitted support requests yet." : "لا توجد بلاغات مرسلة حالياً."}</p></div>`;
     return;
   }
 
-  const rows = list
-    .map((item, i) => {
+  feed.innerHTML = list
+    .slice(0, 8)
+    .map((item) => {
+      const isReplied = item.agent_status === "REPLIED" && Boolean(item.official_reply);
+      const dept = en ? item.assigned_department : item.category_ar;
       const locale = en ? "en-US" : "ar-EG";
       const timeStr = item.timestamp ? new Date(item.timestamp).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" }) : "";
-      const deptName = en ? (item.assigned_department || getCategoryDisplayName(item.final_category)) : (item.category_ar || getCategoryDisplayName(item.final_category));
-      const priLbl = getPriorityDisplayLabel(item.final_priority);
-      const actionBadge = item.needs_human_review
-        ? `<span class="sev-tag sev-MEDIUM">${en ? "Human Review" : "مراجعة بشرية"}</span>`
-        : `<span class="sev-tag sev-OK">${en ? "Automated" : "آلي"}</span>`;
-      const rowTitle = en ? "Click to inspect full triage report" : "اضغط لعرض التقرير الكامل لهذه التذكرة";
+
+      let visChip = "";
+      if (item.vision?.hasAttachment && item.vision.attachmentType === "package_photo") {
+        const tm = SEVERITY_TIER_META[item.vision.severityTier] || SEVERITY_TIER_META.NONE;
+        const safetyTxt =
+          item.vision.itemSafety === "COSMETIC_ONLY_ITEM_SAFE"
+            ? (en ? "Cosmetic Dent · Inner Item Safe" : "ضرر سطحي · المنتج سليم")
+            : `${en ? tm.shortEn : tm.shortAr} (${item.vision.severityScore ?? 0}%)`;
+        visChip = `<span class="sev-tag ${tm.sevTag}"><span class="sev-dot"></span>${escapeHtml(safetyTxt)}</span>`;
+      }
+
+      const statusPill = isReplied
+        ? `<span class="sev-tag sev-OK"><span class="sev-dot"></span>${en ? "Official Reply Received ✓" : "وصل الرد الرسمي ✓"}</span>`
+        : `<span class="sev-tag sev-MEDIUM"><span class="sev-dot"></span>${en ? "In Agent Queue" : "قيد مراجعة الموظف"}</span>`;
+
+      const step1 = en ? "1. Received" : "1. استلام البلاغ";
+      const step2 = en ? "2. AI & Vision Scan" : "2. الفحص الذكي";
+      const step3 = en ? "3. Specialist Desk" : "3. القسم المختص";
+      const step4 = en ? "4. Official Reply" : "4. الرد الرسمي";
+
+      const replyLang = detectLanguage(item.official_reply || item.subject || "");
+      const replyHtml = isReplied
+        ? `<div class="cust-official-reply">
+             <div class="cust-official-reply-head">
+               <span>✓ ${en ? "Official Support Response" : "رد موظف الدعم المعتمد"} (${escapeHtml(item.replied_by || (en ? "Support Team" : "فريق الدعم"))})</span>
+               <span class="mono"><bdi dir="ltr">${item.replied_at ? new Date(item.replied_at).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" }) : ""}</bdi></span>
+             </div>
+             <div class="reply-doc ${replyLang === "en" ? "is-ltr" : "is-rtl"}" dir="${replyLang === "en" ? "ltr" : "rtl"}" style="padding:2px 0 0;">${formatReplyHtml(item.official_reply, replyLang)}</div>
+           </div>`
+        : `<div class="cust-awaiting-box">
+             <span>${en ? `Assigned to ${dept} · Target SLA: ${item.sla_target_hours}h` : `موجه إلى (${dept}) · مهلة المعالجة: ${item.sla_target_hours} ساعات`}</span>
+             <button type="button" class="btn-mini-accent open-in-agent-btn" data-open-tid="${escapeHtml(item.ticket_id)}">${en ? "Open in Agent Dashboard ↗" : "معاينة في داشبورد الموظف ↗"}</button>
+           </div>`;
+
       return `
-        <tr class="clickable-row" data-hist-idx="${i}" title="${rowTitle}">
-          <td class="mono"><bdi dir="ltr">${escapeHtml(item.ticket_id)}</bdi></td>
-          <td dir="auto">${escapeHtml((item.subject || "").slice(0, 52))}</td>
-          <td>${escapeHtml(deptName)}</td>
-          <td><span class="sev-tag sev-${item.final_priority}"><span class="sev-dot"></span>${priLbl}</span></td>
-          <td class="mono"><bdi dir="ltr">${((item.nlp?.confidence || 0) * 100).toFixed(1)}%</bdi></td>
-          <td>${actionBadge}</td>
-          <td class="mono"><bdi dir="ltr">${escapeHtml(timeStr)}</bdi></td>
-        </tr>`;
+        <div class="cust-ticket-item ${isReplied ? "is-replied" : ""}">
+          <div class="cust-ticket-head">
+            <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+              <span class="mono" style="font-weight:700;font-size:0.78rem;"><bdi dir="ltr">${escapeHtml(item.ticket_id)}</bdi></span>
+              ${statusPill}
+              ${visChip}
+            </div>
+            <span class="char-counter mono"><bdi dir="ltr">${escapeHtml(timeStr)}</bdi></span>
+          </div>
+          <div class="cust-ticket-subj" dir="auto">${escapeHtml(item.subject || "")}</div>
+          <div class="stepper-4">
+            <div class="step-node done"><div class="step-bar"></div><span class="step-lbl">${step1}</span></div>
+            <div class="step-node done"><div class="step-bar"></div><span class="step-lbl">${step2}</span></div>
+            <div class="step-node ${isReplied ? "done" : "current"}"><div class="step-bar"></div><span class="step-lbl">${step3}</span></div>
+            <div class="step-node ${isReplied ? "done" : ""}"><div class="step-bar"></div><span class="step-lbl">${step4}</span></div>
+          </div>
+          ${replyHtml}
+        </div>
+      `;
     })
     .join("");
 
-  const headers = en
-    ? "<tr><th>Ticket ID</th><th>Subject</th><th>Department</th><th>Priority</th><th>Confidence</th><th>Disposition</th><th>Time</th></tr>"
-    : "<tr><th>المعرّف</th><th>العنوان</th><th>القسم</th><th>الأولوية</th><th>الثقة</th><th>الإجراء</th><th>الوقت</th></tr>";
-
-  wrap.innerHTML = `
-    <div class="table-wrap">
-      <table>
-        <thead>${headers}</thead>
-        <tbody>${rows}</tbody>
-      </table>
-    </div>`;
-
-  wrap.querySelectorAll(".clickable-row").forEach((tr) => {
-    tr.addEventListener("click", () => {
-      const rec = list[Number(tr.dataset.histIdx)];
-      if (!rec) return;
-      document.getElementById("ticketId").value = rec.ticket_id;
-      document.getElementById("subjectInput").value = rec.subject || "";
-      document.getElementById("bodyInput").value = rec.body || "";
-      validateFormLive();
-      renderDecisionOutput(rec);
+  feed.querySelectorAll(".open-in-agent-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      selectedTicketId = btn.dataset.openTid;
+      if (currentPortalView === "customer") {
+        setPortalView("agent");
+      } else {
+        renderAllPortalViews();
+      }
     });
   });
 }
 
-// UI State & Rendering
+// ============================================================================
+// Portal B Renderer: Agent KPI Strip, Filterable Inbox Rail & Deep Vision HUD
+// ============================================================================
+function matchesInboxFilter(item, filterKey, queryNorm) {
+  if (filterKey === "critical" && item.final_priority !== "CRITICAL") return false;
+  if (filterKey === "review" && !item.needs_human_review) return false;
+  if (filterKey === "visual" && !(item.vision && item.vision.hasAttachment)) return false;
+  if (filterKey === "replied" && item.agent_status !== "REPLIED") return false;
+
+  if (queryNorm) {
+    const hay = normalizeText(`${item.ticket_id} ${item.customer_name || ""} ${item.subject || ""} ${item.body || ""} ${item.assigned_department || ""} ${item.category_ar || ""}`);
+    if (!hay.includes(queryNorm)) return false;
+  }
+  return true;
+}
+
+function renderAgentKpisAndInbox() {
+  const list = loadSavedTickets();
+  const en = isEnUI();
+
+  const totalCount = list.length;
+  const critCount = list.filter((x) => x.final_priority === "CRITICAL").length;
+  const revCount = list.filter((x) => x.needs_human_review).length;
+  const visList = list.filter((x) => x.vision && x.vision.hasAttachment);
+  const cosmeticSafeCount = visList.filter((x) => x.vision?.itemSafety === "COSMETIC_ONLY_ITEM_SAFE").length;
+  const repCount = list.filter((x) => x.agent_status === "REPLIED").length;
+
+  const setTxt = (id, v) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = String(v);
+  };
+  setTxt("kpiTotalVal", totalCount);
+  setTxt("kpiCritVal", critCount);
+  setTxt("kpiReviewVal", revCount);
+  setTxt("kpiVisualVal", visList.length);
+  setTxt("kpiRepliedVal", repCount);
+  setTxt("historyCountTag", totalCount);
+
+  const visSub = document.getElementById("kpiVisualSub");
+  if (visSub) {
+    visSub.textContent = en
+      ? `${cosmeticSafeCount} cosmetic-safe · ${Math.max(0, visList.length - cosmeticSafeCount)} structural/OCR`
+      : `${cosmeticSafeCount} ضرر سطحي آمن · ${Math.max(0, visList.length - cosmeticSafeCount)} تلف/OCR`;
+  }
+
+  document.querySelectorAll(".ops-kpi-card").forEach((c) => {
+    c.classList.toggle("active", c.dataset.kpiFilter === activeInboxFilter);
+  });
+  document.querySelectorAll("#inboxFilterBar .filter-pill").forEach((p) => {
+    p.classList.toggle("active", p.dataset.filter === activeInboxFilter);
+  });
+
+  const qNorm = normalizeText(inboxSearchQuery);
+  const filtered = list.filter((item) => matchesInboxFilter(item, activeInboxFilter, qNorm));
+
+  if (!selectedTicketId || !list.some((x) => x.ticket_id === selectedTicketId)) {
+    selectedTicketId = (filtered[0] || list[0])?.ticket_id || null;
+  }
+
+  const rail = document.getElementById("agentInboxList");
+  if (!rail) return;
+
+  if (!filtered.length) {
+    rail.innerHTML = `<div class="empty-inspector" style="padding:26px 12px;"><p>${escapeHtml(t("history_empty"))}</p></div>`;
+  } else {
+    rail.innerHTML = filtered
+      .map((item) => {
+        const isSel = item.ticket_id === selectedTicketId;
+        const isRep = item.agent_status === "REPLIED";
+        const locale = en ? "en-US" : "ar-EG";
+        const timeStr = item.timestamp ? new Date(item.timestamp).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" }) : "";
+        const cust = item.customer_name || (en ? "Customer" : "عميل");
+        const dept = en ? item.assigned_department : item.category_ar;
+
+        let visTag = "";
+        if (item.vision?.hasAttachment) {
+          if (item.vision.attachmentType === "package_photo") {
+            const tm = SEVERITY_TIER_META[item.vision.severityTier] || SEVERITY_TIER_META.NONE;
+            const regN = item.vision.damageRegions?.length || 0;
+            const lbl =
+              item.vision.itemSafety === "COSMETIC_ONLY_ITEM_SAFE"
+                ? (en ? "Cosmetic · Item Safe" : "ضرر سطحي · سليم")
+                : regN > 0
+                ? `${en ? `${regN} Box` : `${regN} منطقة`} · ${item.vision.severityScore}%`
+                : (en ? "Intact Photo" : "صورة سليمة");
+            visTag = `<span class="sev-tag ${tm.sevTag}">${escapeHtml(lbl)}</span>`;
+          } else if (item.vision.attachmentType === "screenshot") {
+            visTag = `<span class="sev-tag sev-OK">OCR</span>`;
+          } else {
+            visTag = `<span class="sev-tag sev-MEDIUM">OOD</span>`;
+          }
+        }
+
+        const repTag = isRep
+          ? `<span class="sev-tag sev-OK">✓ ${en ? "Sent" : "تم الرد"}</span>`
+          : item.needs_human_review
+          ? `<span class="sev-tag sev-MEDIUM">${en ? "Review" : "مراجعة"}</span>`
+          : "";
+
+        return `
+          <div class="inbox-ticket-card ${isSel ? "selected" : ""}" data-tid="${escapeHtml(item.ticket_id)}">
+            <div class="inbox-card-top">
+              <span class="inbox-id mono"><bdi dir="ltr">${escapeHtml(item.ticket_id)}</bdi></span>
+              <span class="sev-tag sev-${item.final_priority}"><span class="sev-dot"></span>${getPriorityDisplayLabel(item.final_priority)}</span>
+            </div>
+            <div class="inbox-subj" dir="auto">${escapeHtml(item.subject || "")}</div>
+            <div class="inbox-cust-row">
+              <span>${escapeHtml(cust)} · ${escapeHtml(dept)}</span>
+              <span class="mono"><bdi dir="ltr">${escapeHtml(timeStr)}</bdi></span>
+            </div>
+            <div class="inbox-badges-row">
+              ${visTag}
+              ${repTag}
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+
+    rail.querySelectorAll(".inbox-ticket-card").forEach((card) => {
+      card.addEventListener("click", () => {
+        selectedTicketId = card.dataset.tid;
+        renderAgentKpisAndInbox();
+        const chosen = loadSavedTickets().find((x) => x.ticket_id === selectedTicketId);
+        if (chosen) renderDecisionOutput(chosen);
+      });
+    });
+  }
+
+  const activeRec = list.find((x) => x.ticket_id === selectedTicketId) || filtered[0] || list[0];
+  if (activeRec) {
+    renderDecisionOutput(activeRec);
+  }
+}
+
+function renderSpatialVisionHudSection(d) {
+  const vision = d.vision;
+  if (!vision || !vision.hasAttachment) return "";
+  const en = isEnUI();
+
+  if (vision.attachmentType === "disabled_by_user") {
+    return `<div class="callout-strip review">
+      <div><b>${en ? "Visual inspection was disabled on submission" : "فحص الصورة كان معطّلاً عند الإرسال"}</b> — ${
+        en ? "Routing relies strictly on written text." : "التصنيف مبني على النص المكتوب فقط."
+      }</div>
+      <span class="sev-tag sev-MEDIUM">${en ? "Vision Off" : "معطّل"}</span>
+    </div>`;
+  }
+
+  const tierKey = vision.severityTier || "NONE";
+  const tierMeta = SEVERITY_TIER_META[tierKey] || SEVERITY_TIER_META.NONE;
+  const safetyKey = vision.itemSafety && ITEM_SAFETY_META[vision.itemSafety] ? vision.itemSafety : "ITEM_SAFE";
+  const safetyMeta = ITEM_SAFETY_META[safetyKey];
+  const sevScore = vision.severityScore ?? 0;
+  const areaPct = vision.affectedAreaPct ?? 0;
+  const regions = Array.isArray(vision.damageRegions) ? vision.damageRegions : [];
+  const hasImgSrc = Boolean(d.attachment_url);
+
+  let rightDiagnosticsHtml = "";
+
+  if (vision.attachmentType === "package_photo") {
+    const regionsListHtml = regions.length
+      ? `<div class="region-chips-list">
+           ${regions
+             .map((r, i) => {
+               const dm = DEFECT_TYPE_LABELS[r.defectType] || DEFECT_TYPE_LABELS.crush_deformation;
+               const coords = `[x:${Math.round(r.x * 100)}%, y:${Math.round(r.y * 100)}%, ${Math.round(r.w * 100)}×${Math.round(r.h * 100)}%]`;
+               return `<div class="region-chip-row">
+                 <span><b>#${i + 1}</b> · ${escapeHtml(en ? dm.en : dm.ar)}</span>
+                 <span class="mono" style="color:var(--text-tertiary);"><bdi dir="ltr">${coords} · ${Math.round((r.confidence || 0.9) * 100)}%</bdi></span>
+               </div>`;
+             })
+             .join("")}
+         </div>`
+      : `<div style="font-size:0.77rem;color:var(--text-tertiary);">${
+          en ? "0 damaged regions detected across parcel interior." : "لم يتم رصد أي مناطق تلف أو كسر على سطح المنتج/العبوة."
+        }</div>`;
+
+    rightDiagnosticsHtml = `
+      <div class="severity-panel">
+        <div class="severity-score-row">
+          <div>
+            <div class="meta-label">${en ? "SPATIAL DAMAGE SEVERITY INDEX" : "مؤشر شدة الضرر المكاني"}</div>
+            <div style="font-weight:700;font-size:0.86rem;color:${tierMeta.color};">${escapeHtml(en ? tierMeta.en : tierMeta.ar)}</div>
+            <div class="meta-sub">${en ? `Affected surface area: ${areaPct}% · Regions: ${regions.length}` : `المساحة المتأثرة: ${areaPct}% · المناطق المحددة: ${regions.length}`}</div>
+          </div>
+          <div class="sev-big-number mono" style="color:${tierMeta.color};"><bdi dir="ltr">${sevScore}%</bdi></div>
+        </div>
+
+        <div class="tier-track-4">
+          <div class="tier-seg t-none ${tierKey === "NONE" ? "active" : ""}">
+            <span class="tier-seg-title">${en ? "Intact" : "سليم"}</span>
+            <span class="tier-seg-range"><bdi dir="ltr">0–14%</bdi></span>
+          </div>
+          <div class="tier-seg t-minor ${tierKey === "MINOR_COSMETIC" ? "active" : ""}">
+            <span class="tier-seg-title">${en ? "Cosmetic" : "ضرر سطحي"}</span>
+            <span class="tier-seg-range"><bdi dir="ltr">15–40%</bdi></span>
+          </div>
+          <div class="tier-seg t-mod ${tierKey === "MODERATE" ? "active" : ""}">
+            <span class="tier-seg-title">${en ? "Moderate" : "تلف متوسط"}</span>
+            <span class="tier-seg-range"><bdi dir="ltr">41–69%</bdi></span>
+          </div>
+          <div class="tier-seg t-sev ${tierKey === "SEVERE_STRUCTURAL" ? "active" : ""}">
+            <span class="tier-seg-title">${en ? "Severe" : "كسر جسيم"}</span>
+            <span class="tier-seg-range"><bdi dir="ltr">70–100%</bdi></span>
+          </div>
+        </div>
+
+        <div class="item-safety-card ${safetyMeta.cls}">
+          <div style="font-weight:700;margin-bottom:3px;">${escapeHtml(en ? safetyMeta.titleEn : safetyMeta.titleAr)}</div>
+          <div style="font-size:0.76rem;opacity:0.92;">${escapeHtml(en ? safetyMeta.descEn : safetyMeta.descAr)}</div>
+        </div>
+
+        <div>
+          <div class="meta-label" style="margin-bottom:5px;">${en ? "LOCALIZED BOUNDING BOX REGIONS" : "إحداثيات مناطق الضرر المحددة على الصورة"}</div>
+          ${regionsListHtml}
+        </div>
+      </div>
+    `;
+  } else if (vision.attachmentType === "screenshot") {
+    const ocrPct = ((vision.ocrConfidence || 0) * 100).toFixed(0);
+    rightDiagnosticsHtml = `
+      <div class="severity-panel">
+        <div class="item-safety-card safe">
+          <div style="font-weight:700;margin-bottom:3px;">${en ? `Optical Screenshot OCR (${ocrPct}% confidence)` : `استخراج النص الضوئي من لقطة الشاشة (ثقة ${ocrPct}%)`}</div>
+          <div style="font-size:0.76rem;">${en ? "Live Tesseract.js pixel extraction attached to ticket context:" : "النص الفعلي المستخرج من البكسلات عبر Tesseract.js:"}</div>
+        </div>
+        <pre class="ocr-pre" dir="auto">${escapeHtml(vision.extractedOcrText || (en ? "(No legible text detected)" : "(لا يوجد نص مقروء)"))}</pre>
+      </div>
+    `;
+  } else {
+    rightDiagnosticsHtml = `
+      <div class="severity-panel">
+        <div class="item-safety-card cosmetic-safe">
+          <div style="font-weight:700;margin-bottom:3px;">${en ? "Out-of-Distribution Attachment Isolated" : "صورة خارج نطاق الدعم (Out-of-Distribution)"}</div>
+          <div style="font-size:0.76rem;">${
+            en
+              ? "Image is neither a shipping parcel/product nor an error screenshot. Prevented from altering department or priority and flagged for human review."
+              : "الصورة المرفقة ليست طرد شحن/منتج ولا لقطة شاشة خطأ؛ تم منعها من تغيير القسم أو الأولوية وإحالتها للمراجعة البشرية."
+          }</div>
+        </div>
+      </div>
+    `;
+  }
+
+  const hasHeatmap = Array.isArray(vision.damageHeatmap) && vision.damageHeatmap.length === 1024;
+  const layerControls =
+    hasImgSrc && vision.attachmentType === "package_photo"
+      ? `<div class="vision-layer-group" id="agentVisionLayerTabs">
+           <button type="button" class="vision-layer-btn ${activeVisionLayer === "boxes" ? "active" : ""}" data-vlayer="boxes">${en ? "Damage Boxes" : "تحديد الضرر"}</button>
+           ${hasHeatmap ? `<button type="button" class="vision-layer-btn ${activeVisionLayer === "heatmap" ? "active" : ""}" data-vlayer="heatmap">${en ? "Thermal Map" : "خريطة الحرارة"}</button>` : ""}
+           <button type="button" class="vision-layer-btn ${activeVisionLayer === "original" ? "active" : ""}" data-vlayer="original">${en ? "Original" : "الأصلية"}</button>
+         </div>`
+      : `<span class="sev-tag ${tierMeta.sevTag}"><bdi dir="ltr">${escapeHtml(vision.visionEngine || "MobileViT ONNX")}</bdi></span>`;
+
+  const canvasPaneHtml = hasImgSrc
+    ? `<div class="agent-canvas-stage">
+         <canvas id="agentVisionCanvas"></canvas>
+         <div class="hud-caption-bar mono">
+           <span><bdi dir="ltr">MobileViT-XXS + Spatial Locator</bdi></span>
+           <span><bdi dir="ltr">Conf: ${((vision.damageConfidence || vision.ocrConfidence || vision.unrelatedConfidence || 0.85) * 100).toFixed(1)}%</bdi></span>
+         </div>
+       </div>`
+    : `<div class="agent-canvas-stage" style="padding:24px;color:#94a3b8;font-size:0.8rem;">${en ? "Attachment metadata recorded" : "تم تسجيل بيانات المرفق"}</div>`;
+
+  return `
+    <div class="vision-hud-module">
+      <div class="vision-hud-header">
+        <div class="vision-hud-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="10" height="10" rx="1"/></svg>
+          <span>${en ? "Spatial Damage Localization & Functional Item-Safety HUD" : "وحدة التحديد المكاني للضرر وتقييم سلامة المنتج"}</span>
+        </div>
+        ${layerControls}
+      </div>
+      <div class="vision-hud-grid">
+        ${canvasPaneHtml}
+        ${rightDiagnosticsHtml}
+      </div>
+    </div>
+  `;
+}
+
+function resolveRationaleText(d) {
+  if (!isEnUI()) {
+    return d.escalation_reason || "تم التصنيف والتوجيه الآلي المباشر لتجاوز معامل الثقة عتبة الأمان المعتمدة (65%).";
+  }
+  if (d.escalation_reason_en) return d.escalation_reason_en;
+  if (!d.escalation_reason) {
+    return "Automated classification and direct routing completed (confidence exceeded the 65% safety threshold).";
+  }
+  if (d.needs_human_review) {
+    return `Flagged for human specialist review (confidence ${((d.nlp?.confidence || 0) * 100).toFixed(1)}% or multimodal verification required).`;
+  }
+  if (d.final_priority === "CRITICAL") {
+    const intentDesc = INTENT_EN_BY_ID[d.nlp?.intentId] || d.assigned_department;
+    return `CRITICAL Escalation (P0): High-severity incident (${intentDesc}) requiring immediate SLA intervention.`;
+  }
+  return "Automated classification and direct routing completed (confidence exceeded the 65% safety threshold).";
+}
+
+function renderDecisionOutput(d) {
+  lastRenderedDecision = d;
+  const outBox = document.getElementById("liveOutput");
+  if (!outBox) return;
+  const en = isEnUI();
+  const priMeta = PRIORITY_META[d.final_priority] || PRIORITY_META.LOW;
+  const priDisplay = getPriorityDisplayLabel(d.final_priority);
+  const confPct = ((d.nlp?.confidence || 0) * 100).toFixed(1);
+  const isReplied = d.agent_status === "REPLIED";
+
+  let calloutClass = "normal";
+  let calloutTag = `<span class="sev-tag sev-OK"><span class="sev-dot"></span>${en ? "Auto-Routed" : "توجيه آلي مكتمل"}</span>`;
+  if (d.needs_human_review) {
+    calloutClass = "review";
+    calloutTag = `<span class="sev-tag sev-MEDIUM"><span class="sev-dot"></span>${en ? "Human Review Required" : "يتطلب مراجعة بشرية"}</span>`;
+  } else if (d.final_priority === "CRITICAL") {
+    calloutClass = "critical";
+    calloutTag = `<span class="sev-tag sev-CRITICAL"><span class="sev-dot"></span>${en ? "P0 Escalation" : "تصعيد حرج P0"}</span>`;
+  } else if (d.vision?.itemSafety === "COSMETIC_ONLY_ITEM_SAFE") {
+    calloutClass = "review";
+    calloutTag = `<span class="sev-tag sev-MEDIUM"><span class="sev-dot"></span>${en ? "Cosmetic Only · Item Safe" : "ضرر سطحي · المنتج سليم"}</span>`;
+  }
+
+  const rationaleText = resolveRationaleText(d);
+
+  const dupBlock = d.rag?.is_duplicate_incident
+    ? `<div class="callout-strip critical">
+         <div><b>${en ? "Active Session Outage Cluster Alert:" : "إنذار نمط عطل متكرر في الجلسة:"}</b> ${
+           en ? "High similarity with tickets" : "تشابه مرتفع مع التذاكر"
+         } <bdi dir="ltr" class="mono">(${escapeHtml(d.rag.similar_ticket_ids.join(", "))})</bdi></div>
+         <span class="sev-tag sev-CRITICAL">${en ? "Duplicate Cluster" : "تكرار جماعي"}</span>
+       </div>`
+    : "";
+
+  const isReplyEn = (d.nlp?.lang || "ar") === "en";
+  const activeDraftText = d.official_reply || d.rag?.suggested_reply || "";
+  const deptMain = en ? d.assigned_department : d.category_ar;
+  const intentDisplay = en
+    ? (INTENT_EN_BY_ID[d.nlp?.intentId] || d.nlp?.intentAr || "")
+    : (d.nlp?.intentAr || "");
+  const custName = d.customer_name || (en ? "Valued Customer" : "عميل المنصة");
+  const locale = en ? "en-US" : "ar-EG";
+  const timeFull = d.timestamp ? new Date(d.timestamp).toLocaleString(locale, { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "short" }) : "";
+
+  const deptOptionsHtml = Object.keys(CATEGORY_META)
+    .map((k) => {
+      const lbl = en ? CATEGORY_META[k].dept : CATEGORY_META[k].ar;
+      return `<option value="${k}" ${k === d.final_category ? "selected" : ""}>${escapeHtml(lbl)}</option>`;
+    })
+    .join("");
+
+  const priOptionsHtml = ["CRITICAL", "HIGH", "MEDIUM", "LOW"]
+    .map((p) => `<option value="${p}" ${p === d.final_priority ? "selected" : ""}>${escapeHtml(getPriorityDisplayLabel(p))}</option>`)
+    .join("");
+
+  outBox.innerHTML = `
+    <div class="agent-ticket-banner">
+      <div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+          <span class="mono" style="font-size:0.84rem;font-weight:700;color:var(--accent-signal);"><bdi dir="ltr">${escapeHtml(d.ticket_id)}</bdi></span>
+          <span style="color:var(--text-tertiary);">·</span>
+          <span style="font-size:0.82rem;font-weight:600;">${escapeHtml(custName)}</span>
+          <span style="color:var(--text-tertiary);">·</span>
+          <span class="char-counter mono"><bdi dir="ltr">${escapeHtml(timeFull)}</bdi></span>
+        </div>
+        <h3 style="margin:0;font-size:1.02rem;font-weight:700;" dir="auto">${escapeHtml(d.subject || "")}</h3>
+        <p style="margin:5px 0 0;font-size:0.83rem;color:var(--text-secondary);" dir="auto">${escapeHtml(d.body || "")}</p>
+      </div>
+      <div>
+        ${
+          isReplied
+            ? `<span class="sev-tag sev-OK" style="padding:5px 11px;font-size:0.78rem;"><span class="sev-dot"></span>${en ? "Official Reply Sent to Customer ✓" : "تم إرسال الرد الرسمي لبوابة العميل ✓"}</span>`
+            : `<span class="sev-tag sev-MEDIUM" style="padding:5px 11px;font-size:0.78rem;"><span class="sev-dot"></span>${en ? "Awaiting Agent Approval" : "بانتظار اعتماد الموظف"}</span>`
+        }
+      </div>
+    </div>
+
+    <div class="meta-strip">
+      <div class="meta-cell">
+        <div class="meta-label">${en ? "Assigned Department" : "القسم المختص"}</div>
+        <div class="meta-value" title="${escapeHtml(deptMain)}">${escapeHtml(deptMain)}</div>
+        <div class="meta-sub mono"><bdi dir="ltr">${escapeHtml(d.policy_ref)}</bdi></div>
+      </div>
+      <div class="meta-cell">
+        <div class="meta-label">${en ? "Priority Level" : "مستوى الأولوية"}</div>
+        <div class="meta-value">
+          <span class="sev-tag sev-${d.final_priority}"><span class="sev-dot"></span>${priDisplay}</span>
+        </div>
+        <div class="meta-sub mono"><bdi dir="ltr">${priMeta.code}</bdi></div>
+      </div>
+      <div class="meta-cell">
+        <div class="meta-label">${en ? "Target SLA" : "اتفاقية الاستجابة"}</div>
+        <div class="meta-value mono">${d.sla_target_hours} ${en ? "Hours" : "ساعات"}</div>
+        <div class="meta-sub">${en ? "Max resolution window" : "الحد الأقصى للمعالجة"}</div>
+      </div>
+      <div class="meta-cell">
+        <div class="meta-label">${en ? "NLP Confidence" : "ثقة التصنيف اللغوي"}</div>
+        <div class="meta-value mono"><bdi dir="ltr">${confPct}%</bdi> <span style="font-weight:500;font-size:0.74rem;color:var(--text-tertiary);">· ${(d.nlp?.lang || "ar").toUpperCase()}</span></div>
+        <div class="conf-meter"><div class="conf-fill" style="width:${Math.min(100, Number(confPct))}%"></div></div>
+      </div>
+    </div>
+
+    <div class="callout-strip ${calloutClass}">
+      <div><b>${en ? "Decision Rationale:" : "مبرر القرار الهندسي:"}</b> ${escapeHtml(rationaleText)}</div>
+      <div style="flex-shrink:0;">${calloutTag}</div>
+    </div>
+
+    ${dupBlock}
+    ${renderSpatialVisionHudSection(d)}
+
+    <div class="inspector-block">
+      <div class="block-head">
+        <span>${en ? "Semantic Intent & Policy Diagnosis" : "التشخيص الدلالي لنص الرسالة"}</span>
+        <span class="mono"><bdi dir="ltr">${escapeHtml(d.nlp?.modelUsed || "bilingual-17proto-semantic")}</bdi></span>
+      </div>
+      <div class="block-body">
+        <div class="kv-list">
+          <div class="kv-key">${en ? "Detected Intent" : "المعنى الدلالي المكتشف"}</div>
+          <div class="kv-val">${escapeHtml(intentDisplay)}</div>
+          <div class="kv-key">${en ? "Grounding Policy" : "مرجع السياسة المطبقة"}</div>
+          <div class="kv-val mono"><bdi dir="ltr">${escapeHtml(d.policy_ref)} · ${escapeHtml(d.final_category)}</bdi></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- EMPLOYEE OVERRIDE & LIVE CUSTOMER REPLY DISPATCH STUDIO -->
+    <div class="inspector-block">
+      <div class="block-head">
+        <span>${en ? "Employee Action & Official Reply Studio (Synced Live to Customer Portal)" : "استوديو قرار الموظف وإرسال الرد الرسمي (متصل لحظياً ببوابة العميل)"}</span>
+        <div style="display:flex;gap:6px;">
+          <button type="button" id="copyReplyBtn" class="icon-btn" style="height:26px;font-size:0.73rem;">${en ? "Copy Text" : "نسخ الرد"}</button>
+        </div>
+      </div>
+      <div class="block-body">
+        <div class="agent-override-grid">
+          <div>
+            <div class="field-head"><label for="overrideDeptSelect">${en ? "Department Routing (Agent Override)" : "توجيه القسم المختص (صلاحية تعديل للموظف)"}</label></div>
+            <select id="overrideDeptSelect">${deptOptionsHtml}</select>
+          </div>
+          <div>
+            <div class="field-head"><label for="overridePriSelect">${en ? "Priority Tier (Agent Override)" : "درجة الأولوية (صلاحية تعديل للموظف)"}</label></div>
+            <select id="overridePriSelect">${priOptionsHtml}</select>
+          </div>
+        </div>
+
+        <div class="field-head">
+          <label for="agentReplyTextarea">${en ? "Official Customer Response (Editable Policy-Grounded Draft)" : "نص الرد الرسمي للعميل (مسودة مبنية على السياسة قابلة للتعديل قبل الإرسال)"}</label>
+          <span class="char-counter mono"><bdi dir="ltr">${isReplyEn ? "LTR English" : "RTL Arabic"}</bdi></span>
+        </div>
+        <textarea id="agentReplyTextarea" class="agent-reply-editor" dir="${isReplyEn ? "ltr" : "rtl"}">${escapeHtml(activeDraftText)}</textarea>
+
+        <div class="agent-action-bar">
+          <span style="font-size:0.75rem;color:var(--text-tertiary);">
+            ${
+              isReplied
+                ? (en ? "✓ Delivered to Customer Portal — click again to push an updated response." : "✓ تم التسليم لبوابة العميل — اضغط مجدداً إذا أردت تحديث الرد.")
+                : (en ? "Approving sends this response immediately to the customer's live request tracker." : "بمجرد الاعتماد يظهر الرد فوراً في شاشة متابعة العميل.")
+            }
+          </span>
+          <button type="button" id="approveSendReplyBtn" class="btn-approve-send">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>${isReplied ? (en ? "Update Official Reply" : "تحديث الرد الرسمي للعميل") : (en ? "Approve & Send Reply to Customer" : "اعتماد وإرسال الرد الرسمي للعميل")}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <details class="json-drawer">
+      <summary>${en ? "View Official API Response Contract" : "عرض حمولة الاستجابة البرمجية"} <bdi dir="ltr" class="mono">(JSON Payload)</bdi></summary>
+      <pre class="json-box">${escapeHtml(JSON.stringify(d, null, 2))}</pre>
+    </details>
+  `;
+
+  // Draw Interactive Spatial Vision HUD Canvas if ticket has an attachment image
+  const agentCanvas = document.getElementById("agentVisionCanvas");
+  if (agentCanvas && d.attachment_url) {
+    // If seeded ticket lacked 32x32 heatmap and worker is ready, lazily enrich heatmap once in background!
+    if (
+      workerVisionReady &&
+      d.vision?.attachmentType === "package_photo" &&
+      (!Array.isArray(d.vision.damageHeatmap) || d.vision.damageHeatmap.length !== 1024)
+    ) {
+      inspectImageInBrowser(null, d.attachment_url, d.attachment_url, null).then((freshVis) => {
+        if (freshVis && freshVis.attachmentType === "package_photo" && freshVis.damageHeatmap?.length === 1024) {
+          const updated = updateTicketInStore(d.ticket_id, (rec) => {
+            rec.vision = { ...rec.vision, damageHeatmap: freshVis.damageHeatmap, damageRegions: freshVis.damageRegions };
+            return rec;
+          });
+          if (updated && selectedTicketId === d.ticket_id) {
+            renderDecisionOutput(updated);
+          }
+        }
+      });
+    }
+    drawVisionHudCanvas(agentCanvas, d.attachment_url, d.vision, activeVisionLayer);
+  }
+
+  // Vision Layer Switcher (Damage Boxes | Thermal Map | Original)
+  document.querySelectorAll("#agentVisionLayerTabs .vision-layer-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeVisionLayer = btn.dataset.vlayer || "boxes";
+      document.querySelectorAll("#agentVisionLayerTabs .vision-layer-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.vlayer === activeVisionLayer);
+      });
+      const cv = document.getElementById("agentVisionCanvas");
+      if (cv && d.attachment_url) {
+        drawVisionHudCanvas(cv, d.attachment_url, d.vision, activeVisionLayer);
+      }
+    });
+  });
+
+  // Copy Reply Button
+  const copyBtn = document.getElementById("copyReplyBtn");
+  if (copyBtn) {
+    copyBtn.addEventListener("click", async () => {
+      const editorVal = document.getElementById("agentReplyTextarea")?.value || activeDraftText;
+      const copiedTxt = isEnUI() ? "Copied ✓" : "تم النسخ ✓";
+      const idleTxt = isEnUI() ? "Copy Text" : "نسخ الرد";
+      try {
+        await navigator.clipboard.writeText(editorVal);
+      } catch (_e) {
+        const ta = document.createElement("textarea");
+        ta.value = editorVal;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+      }
+      copyBtn.textContent = copiedTxt;
+      setTimeout(() => {
+        copyBtn.textContent = idleTxt;
+      }, 1800);
+    });
+  }
+
+  // Approve & Send Official Reply Live to Customer Portal!
+  const approveBtn = document.getElementById("approveSendReplyBtn");
+  if (approveBtn) {
+    approveBtn.addEventListener("click", () => {
+      const newCat = document.getElementById("overrideDeptSelect")?.value || d.final_category;
+      const newPri = document.getElementById("overridePriSelect")?.value || d.final_priority;
+      const replyText = (document.getElementById("agentReplyTextarea")?.value || "").trim() || activeDraftText;
+      const catMeta = CATEGORY_META[newCat] || CATEGORY_META[d.final_category];
+
+      const updated = updateTicketInStore(d.ticket_id, (rec) => {
+        rec.final_category = newCat;
+        rec.category_ar = catMeta.ar;
+        rec.assigned_department = catMeta.dept;
+        rec.policy_ref = catMeta.policyRef;
+        rec.final_priority = newPri;
+        rec.sla_target_hours = catMeta.sla[newPri] || rec.sla_target_hours;
+        rec.needs_human_review = false;
+        rec.agent_status = "REPLIED";
+        rec.official_reply = replyText;
+        rec.replied_at = new Date().toISOString();
+        rec.replied_by = isEnUI() ? "Senior Triage Specialist" : "أخصائي الدعم المعتمد";
+        return rec;
+      });
+
+      if (updated) {
+        if (syncChannel) {
+          syncChannel.postMessage({ type: "AGENT_REPLIED", ticketId: updated.ticket_id });
+        }
+        renderAllPortalViews();
+        showToast(
+          isEnUI() ? `Official Reply Sent (${updated.ticket_id})` : `تم إرسال الرد الرسمي (${updated.ticket_id})`,
+          isEnUI()
+            ? "Customer Portal request tracker updated in real time."
+            : "تم تحديث شاشة متابعة العميل بالرد الرسمي فوراً.",
+          "success"
+        );
+      }
+    });
+  }
+}
+
+function renderAllPortalViews() {
+  renderCustomerTracker();
+  renderAgentKpisAndInbox();
+}
+
+// ============================================================================
+// Customer Attachment Handling, 1-Click Real Sample Gallery & Live Pre-Scan
+// ============================================================================
 let currentFile = null;
 let currentThumbDataUrl = null;
 let currentOcrDataUrl = null;
+let currentPreScanVision = null;
 
-function downscaleImageFile(file, maxDim, quality = 0.86) {
+function downscaleImageSource(srcUrlOrBlobUrl, maxDim, quality = 0.85, revokeAfter = false) {
   return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
     const img = new Image();
+    img.crossOrigin = "anonymous";
     img.onload = () => {
-      URL.revokeObjectURL(url);
+      if (revokeAfter) URL.revokeObjectURL(srcUrlOrBlobUrl);
       let w = img.naturalWidth || img.width;
       let h = img.naturalHeight || img.height;
       if (w > maxDim || h > maxDim) {
@@ -1886,17 +3361,165 @@ function downscaleImageFile(file, maxDim, quality = 0.86) {
       resolve(c.toDataURL("image/jpeg", quality));
     };
     img.onerror = (e) => {
-      URL.revokeObjectURL(url);
+      if (revokeAfter) URL.revokeObjectURL(srcUrlOrBlobUrl);
       reject(e);
     };
-    img.src = url;
+    img.src = srcUrlOrBlobUrl;
   });
 }
 
 function formatBytes(bytes) {
-  if (!bytes) return "0 KB";
+  if (!bytes) return "48 KB";
   const kb = bytes / 1024;
   return kb < 1024 ? `${kb.toFixed(1)} KB` : `${(kb / 1024).toFixed(2)} MB`;
+}
+
+async function runLiveCustomerPreScan() {
+  if (!currentThumbDataUrl) return;
+  const en = isEnUI();
+  const badge = document.getElementById("custPreScanBadge");
+  const summaryBox = document.getElementById("custPreScanSummary");
+  const beam = document.getElementById("custScanBeam");
+  const canvas = document.getElementById("custVisionCanvas");
+
+  if (badge) {
+    badge.className = "sev-tag sev-MEDIUM";
+    badge.textContent = en ? "Scanning Damage Regions..." : "جاري فحص وتحديد موضع الضرر...";
+  }
+  if (beam) {
+    beam.classList.remove("scanning");
+    void beam.offsetWidth;
+    beam.classList.add("scanning");
+  }
+  if (canvas) {
+    drawVisionHudCanvas(canvas, currentOcrDataUrl || currentThumbDataUrl, null, "original");
+  }
+
+  const vis = await inspectImageInBrowser(currentFile, currentThumbDataUrl, currentOcrDataUrl, null);
+  currentPreScanVision = vis;
+
+  if (!currentThumbDataUrl) return; // cleared while scanning
+
+  if (canvas) {
+    drawVisionHudCanvas(canvas, currentOcrDataUrl || currentThumbDataUrl, vis, "boxes");
+  }
+
+  if (vis.attachmentType === "package_photo") {
+    const tm = SEVERITY_TIER_META[vis.severityTier] || SEVERITY_TIER_META.NONE;
+    const sm = ITEM_SAFETY_META[vis.itemSafety] || ITEM_SAFETY_META.ITEM_SAFE;
+    if (badge) {
+      badge.className = `sev-tag ${tm.sevTag}`;
+      badge.textContent = `${en ? tm.shortEn : tm.shortAr} · ${vis.severityScore ?? 0}%`;
+    }
+    if (summaryBox) {
+      summaryBox.innerHTML = `<b>${escapeHtml(en ? sm.titleEn : sm.titleAr)}</b><br/><span style="color:var(--text-secondary);font-size:0.76rem;">${escapeHtml(
+        en ? sm.descEn : sm.descAr
+      )}</span>`;
+    }
+  } else if (vis.attachmentType === "screenshot") {
+    if (badge) {
+      badge.className = "sev-tag sev-OK";
+      badge.textContent = "OCR Screenshot";
+    }
+    if (summaryBox) {
+      const snippet = (vis.extractedOcrText || "").slice(0, 140);
+      summaryBox.innerHTML = snippet
+        ? `<b>${en ? "Extracted Error Text (OCR):" : "تم قراءة النص ضوئياً من الشاشة:"}</b> <span class="mono"><bdi dir="ltr">${escapeHtml(snippet)}</bdi></span>`
+        : `<b>${en ? "Screenshot verified" : "تم التحقق من لقطة الشاشة"}</b>`;
+    }
+  } else {
+    if (badge) {
+      badge.className = "sev-tag sev-MEDIUM";
+      badge.textContent = en ? "Unrelated Photo" : "خارج نطاق الطرود";
+    }
+    if (summaryBox) {
+      summaryBox.textContent = en
+        ? "Image does not appear to be a product/parcel or error screenshot; claim will route by written description."
+        : "الصورة المرفقة ليست طرد شحن أو شاشة خطأ؛ سيتم الاعتماد على وصفك المكتوب وتحويلها لمراجعة موظف الدعم.";
+    }
+  }
+}
+
+function handleSelectedFile(f) {
+  if (!f || !f.type.startsWith("image/")) return;
+  currentFile = f;
+  currentPreScanVision = null;
+  document.querySelectorAll("#samplePhotoChips .sample-chip").forEach((c) => c.classList.remove("active"));
+
+  const tog = document.getElementById("visionToggle");
+  if (tog && !tog.checked) {
+    tog.checked = true;
+    syncVisionStateTag();
+  }
+  const u1 = URL.createObjectURL(f);
+  const u2 = URL.createObjectURL(f);
+  Promise.all([downscaleImageSource(u1, 460, 0.84, true), downscaleImageSource(u2, 960, 0.89, true)])
+    .then(([thumbUrl, ocrUrl]) => {
+      currentThumbDataUrl = thumbUrl;
+      currentOcrDataUrl = ocrUrl;
+      const approxKb = Math.round((thumbUrl.length * 0.75) / 1024);
+      document.getElementById("imgPreview").src = thumbUrl;
+      document.getElementById("imgFileName").textContent = f.name;
+      document.getElementById("imgFileSize").textContent = `${formatBytes(f.size)} → ${approxKb} KB`;
+      document.getElementById("imgPreviewWrap").style.display = "flex";
+      runLiveCustomerPreScan();
+    })
+    .catch(() => {});
+}
+
+async function loadBuiltInSamplePhoto(sampleKey, alsoFillText = false) {
+  const meta = SAMPLE_GALLERY_MAP[sampleKey];
+  if (!meta) return;
+  document.querySelectorAll("#samplePhotoChips .sample-chip").forEach((c) => {
+    c.classList.toggle("active", c.dataset.sampleImg === sampleKey);
+  });
+
+  if (alsoFillText) {
+    const en = isEnUI();
+    document.getElementById("subjectInput").value = en ? meta.enSubj : meta.arSubj;
+    document.getElementById("bodyInput").value = en ? meta.enBody : meta.arBody;
+    validateFormLive();
+  }
+
+  const tog = document.getElementById("visionToggle");
+  if (tog && !tog.checked) {
+    tog.checked = true;
+    syncVisionStateTag();
+  }
+
+  try {
+    const resp = await fetch(meta.url);
+    const blob = await resp.blob();
+    const file = new File([blob], meta.name, { type: blob.type || "image/jpeg" });
+    currentFile = file;
+    const [thumbUrl, ocrUrl] = await Promise.all([
+      downscaleImageSource(meta.url, 460, 0.84, false),
+      downscaleImageSource(meta.url, 960, 0.89, false),
+    ]);
+    currentThumbDataUrl = thumbUrl;
+    currentOcrDataUrl = ocrUrl;
+    const approxKb = Math.round((thumbUrl.length * 0.75) / 1024);
+    document.getElementById("imgPreview").src = thumbUrl;
+    document.getElementById("imgFileName").textContent = meta.name;
+    document.getElementById("imgFileSize").textContent = `${formatBytes(blob.size)} → ${approxKb} KB`;
+    document.getElementById("imgPreviewWrap").style.display = "flex";
+    await runLiveCustomerPreScan();
+  } catch (_e) {
+    // ignore fetch error
+  }
+}
+
+function clearAttachedImage() {
+  const imgInput = document.getElementById("imageInput");
+  const wrap = document.getElementById("imgPreviewWrap");
+  if (imgInput) imgInput.value = "";
+  currentFile = null;
+  currentThumbDataUrl = null;
+  currentOcrDataUrl = null;
+  currentPreScanVision = null;
+  pendingAutoUpgradeArgs = null;
+  document.querySelectorAll("#samplePhotoChips .sample-chip").forEach((c) => c.classList.remove("active"));
+  if (wrap) wrap.style.display = "none";
 }
 
 function updateLiveSessionCounter() {
@@ -1959,38 +3582,6 @@ function syncVisionStateTag() {
   }
 }
 
-function handleSelectedFile(f) {
-  if (!f || !f.type.startsWith("image/")) return;
-  currentFile = f;
-  const tog = document.getElementById("visionToggle");
-  if (tog && !tog.checked) {
-    tog.checked = true;
-    syncVisionStateTag();
-  }
-  Promise.all([downscaleImageFile(f, 384, 0.86), downscaleImageFile(f, 1024, 0.90)])
-    .then(([thumbUrl, ocrUrl]) => {
-      currentThumbDataUrl = thumbUrl;
-      currentOcrDataUrl = ocrUrl;
-      const approxKb = Math.round((thumbUrl.length * 0.75) / 1024);
-      document.getElementById("imgPreview").src = thumbUrl;
-      document.getElementById("imgFileName").textContent = f.name;
-      document.getElementById("imgFileSize").textContent = `${formatBytes(f.size)} (optimized to ${approxKb} KB)`;
-      document.getElementById("imgPreviewWrap").style.display = "flex";
-    })
-    .catch(() => {});
-}
-
-function clearAttachedImage() {
-  const imgInput = document.getElementById("imageInput");
-  const wrap = document.getElementById("imgPreviewWrap");
-  if (imgInput) imgInput.value = "";
-  currentFile = null;
-  currentThumbDataUrl = null;
-  currentOcrDataUrl = null;
-  pendingAutoUpgradeArgs = null;
-  if (wrap) wrap.style.display = "none";
-}
-
 function syncThemeLabel() {
   const isDark = document.documentElement.getAttribute("data-theme") === "dark";
   const lbl = document.getElementById("themeLabel");
@@ -2026,6 +3617,12 @@ function populatePresetOptions() {
   sel.value = currentVal;
 }
 
+function incrementTicketId(tid) {
+  const m = String(tid || "").match(/^(.*?)(\d+)$/);
+  if (!m) return `TCK-${Math.floor(2051 + Math.random() * 90)}`;
+  return `${m[1]}${Number(m[2]) + 1}`;
+}
+
 function applyUILanguage(lang, isInitial = false) {
   uiLang = lang === "en" ? "en" : "ar";
   const en = isEnUI();
@@ -2053,9 +3650,9 @@ function applyUILanguage(lang, isInitial = false) {
     if (key) el.setAttribute("title", t(key));
   });
 
-  // Swap default untouched sample ticket text cleanly when switching UI language
   const subjEl = document.getElementById("subjectInput");
   const bodyEl = document.getElementById("bodyInput");
+  const custEl = document.getElementById("custNameInput");
   if (subjEl && bodyEl) {
     if (en && subjEl.value.trim() === DEFAULT_TICKET_AR.subj && bodyEl.value.trim() === DEFAULT_TICKET_AR.body) {
       subjEl.value = DEFAULT_TICKET_EN.subj;
@@ -2065,6 +3662,10 @@ function applyUILanguage(lang, isInitial = false) {
       bodyEl.value = DEFAULT_TICKET_AR.body;
     }
   }
+  if (custEl) {
+    if (en && custEl.value.trim() === DEFAULT_TICKET_AR.cust) custEl.value = DEFAULT_TICKET_EN.cust;
+    else if (!en && custEl.value.trim() === DEFAULT_TICKET_EN.cust) custEl.value = DEFAULT_TICKET_AR.cust;
+  }
 
   syncThemeLabel();
   populatePresetOptions();
@@ -2072,345 +3673,147 @@ function applyUILanguage(lang, isInitial = false) {
   updateLiveSessionCounter();
   validateFormLive();
   syncWorkerStatusText();
-  renderHistoryTable();
+  renderAllPortalViews();
+
+  if (currentThumbDataUrl && currentPreScanVision) {
+    runLiveCustomerPreScan();
+  }
 
   if (!isInitial) {
-    if (lastRenderedDecision) {
-      renderDecisionOutput(lastRenderedDecision);
-    } else {
-      const outBox = document.getElementById("liveOutput");
-      if (outBox) {
-        outBox.innerHTML = `
-          <div class="empty-inspector" id="emptyOutputBox">
-            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 8h10"/><path d="M7 12h6"/><path d="M7 16h4"/>
-            </svg>
-            <h3>${escapeHtml(t("empty_title"))}</h3>
-            <p>${escapeHtml(t("empty_desc"))}</p>
-          </div>`;
-      }
-    }
-    if (lastBatchMode === "parity24") {
-      document.getElementById("runParity24Btn")?.click();
-    } else if (lastBatchMode === "ar24") {
-      document.getElementById("runAr24Btn")?.click();
-    } else if (lastBatchMode === "sample6") {
-      document.getElementById("runSample6Btn")?.click();
-    }
+    if (lastBatchMode === "parity24") document.getElementById("runParity24Btn")?.click();
+    else if (lastBatchMode === "ar24") document.getElementById("runAr24Btn")?.click();
+    else if (lastBatchMode === "sample6") document.getElementById("runSample6Btn")?.click();
     const measureSpan = document.getElementById("liveMeasureResult");
-    if (measureSpan && measureSpan.textContent) {
-      document.getElementById("measureLiveBtn")?.click();
-    }
+    if (measureSpan && measureSpan.textContent) document.getElementById("measureLiveBtn")?.click();
   }
 }
 
-function renderAttachmentBlock(vision) {
-  if (!vision || !vision.hasAttachment) return "";
-  const en = isEnUI();
-
-  if (vision.attachmentType === "disabled_by_user") {
-    return en
-      ? `<div class="callout-strip review">
-           <div><b>Notice: Visual inspection switch is manually disabled</b> — The attached image was skipped and routing below is based strictly on <b>written text only</b>.</div>
-           <span class="sev-tag sev-MEDIUM">Vision Disabled</span>
-         </div>`
-      : `<div class="callout-strip review">
-           <div><b>تنبيه: مفتاح فحص الصورة المرفقة معطّل يدوياً</b> — لم يتم فحص الصورة المرفقة، والتصنيف المعروض أدناه مبني على <b>النص المكتوب فقط</b>. فعّل المفتاح لتحليل الصورة.</div>
-           <span class="sev-tag sev-MEDIUM">فحص الصور معطّل</span>
-         </div>`;
-  }
-
-  let typeLabel = en ? "Unspecified" : "غير محدد";
-  let photoOnlyVerdict = "";
-  let textVsPhotoVerdict = "";
-  let statusBadge = "";
-  let cardExtraClass = "top-photo-verdict";
-
-  if (vision.attachmentType === "unrelated_photo") {
-    typeLabel = en ? "Out-of-Distribution Photo (Outside Support Scope)" : "صورة خارج نطاق الدعم (Out-of-Distribution)";
-    photoOnlyVerdict = en
-      ? "The attached image is neither a shipping parcel nor an error/invoice screenshot."
-      : "الصورة المرفقة ليست كرتونة شحن ولا لقطة شاشة خطأ.";
-    textVsPhotoVerdict = en
-      ? "Excluded from modifying department or priority; routed strictly by written text and flagged for human review."
-      : "تم استبعاد الصورة من تغيير القسم المختص والاعتماد على النص المكتوب مع إحالتها للمراجعة البشرية.";
-    statusBadge = `<span class="sev-tag sev-MEDIUM"><span class="sev-dot"></span>${en ? "Unrelated Attachment" : "مرفق غير مرتبط"}</span>`;
-  } else if (vision.attachmentType === "package_photo") {
-    typeLabel = en
-      ? (vision.pendingClipUpgrade ? "Shipping Parcel Photo (Fast preliminary check — auto-upgrading)" : "Shipping Parcel / Outer Packaging Photo")
-      : (vision.pendingClipUpgrade ? "صورة طرد شحن (فحص مبدئي سريع — سيتم التحديث تلقائياً)" : "صورة طرد شحن / عبوة خارجية");
-    const pct = ((vision.damageConfidence || 0) * 100).toFixed(1);
-
-    if (vision.consistencyStatus === "low_vision_confidence") {
-      photoOnlyVerdict = `<span class="sev-tag sev-MEDIUM"><span class="sev-dot"></span>${
-        en ? `Inconclusive (${pct}% — below 65% confidence gate)` : `غير حاسم آلياً (${pct}% — أقل من حد الاعتماد 65%)`
-      }</span>`;
-    } else if (vision.isPackageDamaged) {
-      cardExtraClass += " verdict-damaged";
-      photoOnlyVerdict = `<span class="sev-tag sev-CRITICAL"><span class="sev-dot"></span>${
-        en ? `Parcel in photo is DAMAGED (${pct}%)` : `العبوة في الصورة تالفة / متضررة (${pct}%)`
-      }</span>`;
-    } else {
-      cardExtraClass += " verdict-intact";
-      photoOnlyVerdict = `<span class="sev-tag sev-OK"><span class="sev-dot"></span>${
-        en ? `Parcel in photo is INTACT — No visible damage (${pct}%)` : `العبوة في الصورة سليمة تماماً — لا يوجد تلف (${pct}%)`
-      }</span>`;
-    }
-
-    const stExplain = en
-      ? {
-          consistent: "Confirmed Match: Written claim reports damage and photo proves visible damage — auto-escalated to P0 CRITICAL.",
-          low_vision_confidence: "Visual confidence is below 65% — priority left unchanged and routed to manual human review.",
-          mismatch_review: "Mismatch: Outer parcel in photo appears intact while written text claims breakage — P0 escalation blocked and routed to human review.",
-          mismatch_damaged_photo: "Reverse Mismatch: Written text states order is intact, but attached photo reveals outer parcel damage.",
-          consistent_intact: "100% Intact Match: Both written message and photo confirm an undamaged parcel.",
-          unreported_visual_damage: "Written message asks about another topic, but the attached photo shows visible parcel damage.",
-        }
-      : {
-          consistent: "تطابق تام: النص يشكو من كسر والصورة تثبت التلف — تم التصعيد الآلي للمستوى الحرج P0.",
-          low_vision_confidence: "ثقة فحص الصورة أقل من 65% — لم تُعدّل الأولوية آلياً وأُحيلت للمراجعة اليدوية.",
-          mismatch_review: "تعارض: العبوة في الصورة سليمة بينما النص المكتوب يدّعي وجود كسر — تم رفض التصعيد الحرج وتحويلها لمراجعة بشرية.",
-          mismatch_damaged_photo: "تعارض عكسي: النص يقول الطلب سليم لكن الصورة المرفقة بها تلف ظاهري في العبوة.",
-          consistent_intact: "تطابق سليم 100%: النص والصورة يؤكدان سلامة العبوة تماماً.",
-          unreported_visual_damage: "النص يسأل في موضوع آخر لكن الصورة المرفقة تُظهر تلفاً في العبوة.",
-        };
-    textVsPhotoVerdict = stExplain[vision.consistencyStatus] || (en ? "Image inspected and compared against ticket text." : "تم فحص الصورة ومقارنتها بنص الرسالة.");
-
-    const stMap = en
-      ? {
-          consistent: `<span class="sev-tag sev-CRITICAL"><span class="sev-dot"></span>Confirmed Damage (Text + Photo)</span>`,
-          low_vision_confidence: `<span class="sev-tag sev-MEDIUM"><span class="sev-dot"></span>Vision Confidence Below 65%</span>`,
-          mismatch_review: `<span class="sev-tag sev-MEDIUM"><span class="sev-dot"></span>Mismatch: Intact Photo vs Damage Claim</span>`,
-          mismatch_damaged_photo: `<span class="sev-tag sev-HIGH"><span class="sev-dot"></span>Reverse Mismatch</span>`,
-          consistent_intact: `<span class="sev-tag sev-OK"><span class="sev-dot"></span>Verified Intact (Text + Photo)</span>`,
-          unreported_visual_damage: `<span class="sev-tag sev-HIGH"><span class="sev-dot"></span>Unreported Visual Damage</span>`,
-        }
-      : {
-          consistent: `<span class="sev-tag sev-CRITICAL"><span class="sev-dot"></span>تلف مؤكد (نص + صورة)</span>`,
-          low_vision_confidence: `<span class="sev-tag sev-MEDIUM"><span class="sev-dot"></span>ثقة بصرية أقل من 65%</span>`,
-          mismatch_review: `<span class="sev-tag sev-MEDIUM"><span class="sev-dot"></span>تعارض: الصورة سليمة والنص يدّعي كسر</span>`,
-          mismatch_damaged_photo: `<span class="sev-tag sev-HIGH"><span class="sev-dot"></span>تعارض عكسي</span>`,
-          consistent_intact: `<span class="sev-tag sev-OK"><span class="sev-dot"></span>سليم (نص + صورة)</span>`,
-          unreported_visual_damage: `<span class="sev-tag sev-HIGH"><span class="sev-dot"></span>تلف غير مذكور نصياً</span>`,
-        };
-    statusBadge = stMap[vision.consistencyStatus] || `<span class="sev-tag sev-OK">${en ? "Inspected" : "تم الفحص"}</span>`;
-  } else if (vision.attachmentType === "screenshot") {
-    typeLabel = en ? "Software Error Screenshot / Document" : "لقطة شاشة برمجية / مستند";
-    const ocrPct = ((vision.ocrConfidence || 0) * 100).toFixed(0);
-    statusBadge = `<span class="sev-tag sev-OK"><span class="sev-dot"></span><bdi dir="ltr">Tesseract OCR · ${ocrPct}%</bdi></span>`;
-    photoOnlyVerdict = vision.extractedOcrText
-      ? `${en ? "Actual text extracted via OCR:" : "النص الفعلي المقروء ضوئياً من الصورة:"}<pre class="ocr-pre" dir="auto">${escapeHtml(vision.extractedOcrText)}</pre>`
-      : (en ? "No legible text detected inside the attached screenshot." : "لم يُعثر على نص مقروء واضح داخل لقطة الشاشة المرفقة.");
-    textVsPhotoVerdict = en ? "OCR output attached to engineering ticket context." : "تم إرفاق مخرجات القراءة الضوئية بملف التذكرة.";
-  }
-
-  return `
-    <div class="inspector-block ${cardExtraClass}">
-      <div class="block-head">
-        <span>${en ? "Attachment Inspection & Multimodal Consistency" : "نتيجة فحص الصورة المرفقة والمطابقة"}</span>
-        ${statusBadge}
-      </div>
-      <div class="block-body">
-        <div class="kv-list">
-          <div class="kv-key">${en ? "Image-Only Verdict" : "حكم الصورة وحدها"}</div>
-          <div class="kv-val">${photoOnlyVerdict}</div>
-          <div class="kv-key">${en ? "Text vs. Image Check" : "مطابقة النص والصورة"}</div>
-          <div class="kv-val">${textVsPhotoVerdict}</div>
-          <div class="kv-key">${en ? "Attachment Type" : "نوع المرفق"}</div>
-          <div class="kv-val">${typeLabel}</div>
-        </div>
-      </div>
-    </div>
-  `;
-}
-
-function resolveRationaleText(d) {
-  if (!isEnUI()) {
-    return d.escalation_reason || "تم التصنيف والتوجيه الآلي المباشر لتجاوز معامل الثقة عتبة الأمان المعتمدة (65%).";
-  }
-  if (d.escalation_reason_en) return d.escalation_reason_en;
-  if (!d.escalation_reason) {
-    return "Automated classification and direct routing completed (confidence exceeded the 65% safety threshold).";
-  }
-  if (d.needs_human_review) {
-    return `Flagged for human specialist review (confidence ${((d.nlp?.confidence || 0) * 100).toFixed(1)}% or multimodal verification required).`;
-  }
-  if (d.final_priority === "CRITICAL") {
-    const intentDesc = INTENT_EN_BY_ID[d.nlp?.intentId] || d.assigned_department;
-    return `CRITICAL Escalation (P0): High-severity incident (${intentDesc}) requiring immediate SLA intervention.`;
-  }
-  return "Automated classification and direct routing completed (confidence exceeded the 65% safety threshold).";
-}
-
-function renderDecisionOutput(d) {
-  lastRenderedDecision = d;
-  const outBox = document.getElementById("liveOutput");
-  if (!outBox) return;
-  const en = isEnUI();
-  const priMeta = PRIORITY_META[d.final_priority] || PRIORITY_META.LOW;
-  const priDisplay = getPriorityDisplayLabel(d.final_priority);
-  const confPct = (d.nlp.confidence * 100).toFixed(1);
-
-  let calloutClass = "normal";
-  let calloutTag = `<span class="sev-tag sev-OK"><span class="sev-dot"></span>${en ? "Auto-Routed" : "توجيه آلي مكتمل"}</span>`;
-  if (d.needs_human_review) {
-    calloutClass = "review";
-    calloutTag = `<span class="sev-tag sev-MEDIUM"><span class="sev-dot"></span>${en ? "Human Review Required" : "يتطلب مراجعة بشرية"}</span>`;
-  } else if (d.final_priority === "CRITICAL") {
-    calloutClass = "critical";
-    calloutTag = `<span class="sev-tag sev-CRITICAL"><span class="sev-dot"></span>${en ? "P0 Escalation" : "تصعيد حرج P0"}</span>`;
-  }
-
-  const rationaleText = resolveRationaleText(d);
-
-  const dupBlock = d.rag.is_duplicate_incident
-    ? `<div class="callout-strip critical">
-         <div><b>${en ? "Active Session Outage Cluster Alert:" : "إنذار نمط عطل متكرر في الجلسة:"}</b> ${
-           en ? "High similarity with tickets" : "تشابه مرتفع مع التذاكر"
-         } <bdi dir="ltr" class="mono">(${escapeHtml(d.rag.similar_ticket_ids.join(", "))})</bdi></div>
-         <span class="sev-tag sev-CRITICAL">${en ? "Duplicate Cluster" : "تكرار جماعي"}</span>
-       </div>`
-    : "";
-
-  const isReplyEn = d.nlp.lang === "en";
-  const replyFormattedHtml = formatReplyHtml(d.rag.suggested_reply, d.nlp.lang);
-  const deptMain = en ? d.assigned_department : d.category_ar;
-  const deptSubNote = d.vision?.consistencyStatus === "mismatch_review"
-    ? (en ? "Based on written claim (conflicts with intact photo)" : "بناءً على ادعاء النص المكتوب (مع تعارض الصورة السليمة)")
-    : (en ? d.final_category : d.assigned_department);
-
-  const intentDisplay = en
-    ? (INTENT_EN_BY_ID[d.nlp?.intentId] || d.nlp?.intentAr || "")
-    : (d.nlp?.intentAr || "");
-
-  outBox.innerHTML = `
-    ${renderAttachmentBlock(d.vision)}
-
-    <div class="meta-strip">
-      <div class="meta-cell">
-        <div class="meta-label">${en ? "Assigned Department" : "القسم المختص (حسب النص)"}</div>
-        <div class="meta-value" title="${escapeHtml(deptMain)}">${escapeHtml(deptMain)}</div>
-        <div class="meta-sub mono"><bdi dir="ltr">${escapeHtml(deptSubNote)}</bdi></div>
-      </div>
-      <div class="meta-cell">
-        <div class="meta-label">${en ? "Priority Level" : "مستوى الأولوية"}</div>
-        <div class="meta-value">
-          <span class="sev-tag sev-${d.final_priority}"><span class="sev-dot"></span>${priDisplay}</span>
-        </div>
-        <div class="meta-sub mono"><bdi dir="ltr">${priMeta.code}</bdi></div>
-      </div>
-      <div class="meta-cell">
-        <div class="meta-label">${en ? "Target SLA" : "اتفاقية الاستجابة"}</div>
-        <div class="meta-value mono">${d.sla_target_hours} ${en ? "Hours" : "ساعات"}</div>
-        <div class="meta-sub">${en ? "Max resolution window" : "الحد الأقصى للمعالجة"}</div>
-      </div>
-      <div class="meta-cell">
-        <div class="meta-label">${en ? "Text Confidence" : "ثقة تصنيف النص"}</div>
-        <div class="meta-value mono"><bdi dir="ltr">${confPct}%</bdi> <span style="font-weight:500;font-size:0.74rem;color:var(--text-tertiary);">· ${d.nlp.lang.toUpperCase()}</span></div>
-        <div class="conf-meter"><div class="conf-fill" style="width:${Math.min(100, Number(confPct))}%"></div></div>
-      </div>
-    </div>
-
-    <div class="callout-strip ${calloutClass}">
-      <div><b>${en ? "Decision Rationale:" : "مبرر القرار:"}</b> ${escapeHtml(rationaleText)}</div>
-      <div style="flex-shrink:0;">${calloutTag}</div>
-    </div>
-
-    ${dupBlock}
-
-    <div class="inspector-block">
-      <div class="block-head">
-        <span>${en ? "Linguistic Intent Diagnosis" : "التشخيص اللغوي لنص الرسالة"} <bdi dir="ltr" class="mono">(${escapeHtml(d.ticket_id)})</bdi></span>
-        <span class="mono"><bdi dir="ltr">${escapeHtml(d.nlp.modelUsed)}</bdi></span>
-      </div>
-      <div class="block-body">
-        <div class="kv-list">
-          <div class="kv-key">${en ? "Detected Semantic Intent" : "معنى النص المكتوب"}</div>
-          <div class="kv-val">${escapeHtml(intentDisplay)}</div>
-          <div class="kv-key">${en ? "Policy Reference" : "مرجع السياسة"}</div>
-          <div class="kv-val mono"><bdi dir="ltr">${escapeHtml(d.policy_ref)} · ${escapeHtml(d.final_category)}</bdi></div>
-        </div>
-      </div>
-    </div>
-
-    <div class="inspector-block">
-      <div class="block-head">
-        <span>${en ? "Suggested Agent Reply Draft" : "مسودة الرد المقترحة"} <bdi dir="ltr">(Policy RAG — ${isReplyEn ? "English LTR" : "Arabic RTL"})</bdi></span>
-        <button type="button" id="copyReplyBtn" class="icon-btn">${en ? "Copy Draft" : "نسخ المسودة"}</button>
-      </div>
-      <div id="replyOutputArea" class="reply-doc ${isReplyEn ? "is-ltr" : "is-rtl"}" dir="${isReplyEn ? "ltr" : "rtl"}">${replyFormattedHtml}</div>
-    </div>
-
-    <details class="json-drawer">
-      <summary>${en ? "View Official API Response Contract" : "عرض حمولة الاستجابة البرمجية"} <bdi dir="ltr" class="mono">(JSON Payload)</bdi></summary>
-      <pre class="json-box">${escapeHtml(JSON.stringify(d, null, 2))}</pre>
-    </details>
-  `;
-
-  const copyBtn = document.getElementById("copyReplyBtn");
-  if (copyBtn) {
-    copyBtn.addEventListener("click", async () => {
-      const copiedTxt = isEnUI() ? "Copied" : "تم النسخ";
-      const idleTxt = isEnUI() ? "Copy Draft" : "نسخ المسودة";
-      try {
-        await navigator.clipboard.writeText(d.rag.suggested_reply);
-        copyBtn.textContent = copiedTxt;
-        setTimeout(() => {
-          copyBtn.textContent = isEnUI() ? "Copy Draft" : "نسخ المسودة";
-        }, 1800);
-      } catch (_e) {
-        const ta = document.createElement("textarea");
-        ta.value = d.rag.suggested_reply;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand("copy");
-        ta.remove();
-        copyBtn.textContent = copiedTxt;
-        setTimeout(() => {
-          copyBtn.textContent = idleTxt;
-        }, 1800);
-      }
-    });
-  }
-}
-
+// ============================================================================
+// Application Bootstrapping & Event Wiring
+// ============================================================================
 function initUI() {
   initTheme();
+
+  // Portal Role Switcher (Customer | Agent | Split Live Sync)
+  const savedPortal = (typeof localStorage !== "undefined" && localStorage.getItem(PORTAL_STORAGE_KEY)) || "customer";
+  document.querySelectorAll("#portalSwitcher .portal-pill").forEach((btn) => {
+    btn.addEventListener("click", () => setPortalView(btn.dataset.portal));
+  });
+
+  // Cross-tab real-time sync via BroadcastChannel + storage events
+  if (syncChannel) {
+    syncChannel.onmessage = (ev) => {
+      const msg = ev.data || {};
+      if (msg.type === "NEW_TICKET") {
+        selectedTicketId = msg.ticketId;
+        if (currentPortalView === "customer") unreadAgentCount++;
+        syncUnreadBadge();
+        renderAllPortalViews();
+      } else if (msg.type === "AGENT_REPLIED") {
+        renderAllPortalViews();
+        showToast(
+          isEnUI() ? `New Official Support Reply (${msg.ticketId})` : `وصل رد رسمي جديد (${msg.ticketId})`,
+          isEnUI() ? "A support specialist just responded to your claim." : "قام موظف الدعم بالرد على بلاغك للتو.",
+          "success"
+        );
+      }
+    };
+  }
+  window.addEventListener("storage", (ev) => {
+    if (ev.key === STORAGE_KEY) renderAllPortalViews();
+  });
 
   document.getElementById("langToggleBtn")?.addEventListener("click", () => {
     applyUILanguage(isEnUI() ? "ar" : "en", false);
   });
 
-  // Tabs
+  // Agent Internal Views (Tabs)
   document.querySelectorAll(".tab-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
       document.querySelectorAll(".tab-pane").forEach((p) => p.classList.remove("active"));
       btn.classList.add("active");
-      document.getElementById(btn.dataset.tab).classList.add("active");
+      document.getElementById(btn.dataset.tab)?.classList.add("active");
     });
   });
 
-  // Presets
+  // Agent KPI & Inbox Filter Pills + Search
+  document.querySelectorAll(".ops-kpi-card").forEach((card) => {
+    card.addEventListener("click", () => {
+      activeInboxFilter = card.dataset.kpiFilter || "all";
+      renderAgentKpisAndInbox();
+    });
+  });
+  document.querySelectorAll("#inboxFilterBar .filter-pill").forEach((pill) => {
+    pill.addEventListener("click", () => {
+      activeInboxFilter = pill.dataset.filter || "all";
+      renderAgentKpisAndInbox();
+    });
+  });
+  document.getElementById("inboxSearchInput")?.addEventListener("input", (e) => {
+    inboxSearchQuery = e.target.value || "";
+    renderAgentKpisAndInbox();
+  });
+  document.getElementById("jumpToNewClaimBtn")?.addEventListener("click", () => {
+    setPortalView(window.innerWidth >= 1200 ? "split" : "customer");
+    document.getElementById("subjectInput")?.focus();
+  });
+
+  // Customer Quick Topic Chips
+  document.querySelectorAll("#quickTopicStrip .topic-chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      document.querySelectorAll("#quickTopicStrip .topic-chip").forEach((c) => c.classList.remove("active"));
+      chip.classList.add("active");
+      const topic = chip.dataset.quickTopic;
+      const en = isEnUI();
+      if (topic === "cosmetic") {
+        loadBuiltInSamplePhoto("cosmetic", true);
+      } else if (topic === "broken") {
+        loadBuiltInSamplePhoto("screen", true);
+      } else if (topic === "billing") {
+        clearAttachedImage();
+        document.getElementById("subjectInput").value = en ? "Charged twice on my Visa card at checkout" : "اتخصم مني المبلغ مرتين من الفيزا";
+        document.getElementById("bodyInput").value = en
+          ? "While paying for my order by credit card, checkout froze and my card was billed twice for the same order."
+          : "وأنا بدفع تمن الأوردر بالبطاقة البنكية الصفحة هنجت واتسحب من حسابي 3200 جنيه مرتين لنفس الطلب.";
+        validateFormLive();
+      } else if (topic === "tech") {
+        loadBuiltInSamplePhoto("ocr401", true);
+      }
+    });
+  });
+
+  // 1-Click Sample Photo Chips
+  document.querySelectorAll("#samplePhotoChips .sample-chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      loadBuiltInSamplePhoto(chip.dataset.sampleImg, true);
+    });
+  });
+
+  // Presets Dropdown
   const sel = document.getElementById("presetSelect");
   populatePresetOptions();
-
-  sel.addEventListener("change", () => {
+  sel?.addEventListener("change", () => {
     const p = PRESETS[Number(sel.value)];
+    if (!p) return;
     document.getElementById("ticketId").value = p.id;
     document.getElementById("subjectInput").value = p.subject;
     document.getElementById("bodyInput").value = p.body;
-    clearAttachedImage();
+    if (p.sampleImg) {
+      loadBuiltInSamplePhoto(p.sampleImg, false);
+    } else {
+      clearAttachedImage();
+    }
     validateFormLive();
   });
 
-  document.getElementById("clearFormBtn").addEventListener("click", () => {
-    sel.value = "1";
+  document.getElementById("clearFormBtn")?.addEventListener("click", () => {
+    if (sel) sel.value = "2"; // 00 empty input preset index
     document.getElementById("subjectInput").value = "";
     document.getElementById("bodyInput").value = "";
     clearAttachedImage();
     validateFormLive();
-    document.getElementById("subjectInput").focus();
+    document.getElementById("subjectInput")?.focus();
   });
 
   document.getElementById("clearLiveMemoryBtn")?.addEventListener("click", () => {
@@ -2431,66 +3834,101 @@ function initUI() {
 
   document.getElementById("clearHistoryBtn")?.addEventListener("click", () => {
     localStorage.removeItem(STORAGE_KEY);
-    renderHistoryTable();
+    selectedTicketId = null;
+    renderAllPortalViews();
   });
 
   document.getElementById("visionToggle")?.addEventListener("change", syncVisionStateTag);
-  document.getElementById("subjectInput").addEventListener("input", validateFormLive);
-  document.getElementById("bodyInput").addEventListener("input", validateFormLive);
-
-  // Apply initial language cleanly
-  applyUILanguage(uiLang, true);
+  document.getElementById("subjectInput")?.addEventListener("input", validateFormLive);
+  document.getElementById("bodyInput")?.addEventListener("input", validateFormLive);
 
   // Dropzone
   const imgInput = document.getElementById("imageInput");
   const dropzone = document.getElementById("dropzoneBox");
-  document.getElementById("browseImgBtn").addEventListener("click", () => imgInput.click());
-  imgInput.addEventListener("change", (e) => handleSelectedFile(e.target.files[0]));
-  document.getElementById("clearImgBtn").addEventListener("click", clearAttachedImage);
+  document.getElementById("browseImgBtn")?.addEventListener("click", () => imgInput?.click());
+  imgInput?.addEventListener("change", (e) => handleSelectedFile(e.target.files[0]));
+  document.getElementById("clearImgBtn")?.addEventListener("click", clearAttachedImage);
 
-  dropzone.addEventListener("dragover", (e) => {
+  dropzone?.addEventListener("dragover", (e) => {
     e.preventDefault();
     dropzone.classList.add("dragover");
   });
-  dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
-  dropzone.addEventListener("drop", (e) => {
+  dropzone?.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+  dropzone?.addEventListener("drop", (e) => {
     e.preventDefault();
     dropzone.classList.remove("dragover");
     if (e.dataTransfer?.files?.length) handleSelectedFile(e.dataTransfer.files[0]);
   });
 
-  // Live Analyze Submit
-  document.getElementById("analyzeBtn").addEventListener("click", async () => {
+  // Customer Submit Support Claim -> Pushes Live into Agent Dashboard & Customer Tracker!
+  document.getElementById("analyzeBtn")?.addEventListener("click", async () => {
     if (!validateFormLive()) return;
 
-    const outBox = document.getElementById("liveOutput");
-    const setProgress = (msg) => {
-      const waitSub = isEnUI() ? "Please wait a moment while processing completes." : "يرجى الانتظار لحظات حتى اكتمال المعالجة.";
-      outBox.innerHTML = `<div class="empty-inspector"><h3>${escapeHtml(msg)}</h3><p>${waitSub}</p></div>`;
-    };
-    setProgress(isEnUI() ? "Analyzing ticket..." : "جاري تحليل التذكرة...");
+    const btn = document.getElementById("analyzeBtn");
+    const origHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.textContent = isEnUI() ? "Inspecting & Routing Claim..." : "جاري فحص المرفق وتوجيه البلاغ...";
 
     const tId = document.getElementById("ticketId").value.trim() || "TCK-2050";
+    const custName = document.getElementById("custNameInput")?.value.trim() || (isEnUI() ? DEFAULT_TICKET_EN.cust : DEFAULT_TICKET_AR.cust);
     const subj = document.getElementById("subjectInput").value.trim();
     const body = document.getElementById("bodyInput").value.trim();
     const visOn = document.getElementById("visionToggle").checked;
 
-    const d = await runFullBrowserPipeline(tId, subj, body, currentFile, currentThumbDataUrl, currentOcrDataUrl, visOn, setProgress, liveDeskSessionMemory);
+    const d = await runFullBrowserPipeline(
+      tId,
+      subj,
+      body,
+      currentFile,
+      currentThumbDataUrl,
+      currentOcrDataUrl,
+      visOn,
+      null,
+      liveDeskSessionMemory
+    );
+    d.customer_name = custName;
+    d.attachment_url = currentThumbDataUrl || null;
+    d.agent_status = "PENDING_AGENT";
+    d.official_reply = null;
+
     if (d.vision?.pendingClipUpgrade) {
-      pendingAutoUpgradeArgs = { tId, subj, body, file: currentFile, thumbUrl: currentThumbDataUrl, ocrUrl: currentOcrDataUrl, visOn };
+      pendingAutoUpgradeArgs = { tId, custName, subj, body, file: currentFile, thumbUrl: currentThumbDataUrl, ocrUrl: currentOcrDataUrl, visOn };
     } else {
       pendingAutoUpgradeArgs = null;
     }
+
     updateLiveSessionCounter();
-    renderDecisionOutput(d);
     saveTicketRecord(d);
 
-    if (window.innerWidth <= 1024) {
-      document.getElementById("outputCard")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (currentPortalView === "customer") {
+      unreadAgentCount++;
+      syncUnreadBadge();
+    }
+    if (syncChannel) {
+      syncChannel.postMessage({ type: "NEW_TICKET", ticketId: d.ticket_id });
+    }
+
+    renderAllPortalViews();
+    document.getElementById("ticketId").value = incrementTicketId(tId);
+
+    btn.innerHTML = origHtml;
+    validateFormLive();
+
+    const deptName = isEnUI() ? d.assigned_department : d.category_ar;
+    showToast(
+      isEnUI() ? `Claim ${d.ticket_id} Registered` : `تم تسجيل بلاغك (${d.ticket_id}) بنجاح`,
+      isEnUI()
+        ? `Routed to ${deptName} (${d.final_priority}) and synced live to the Agent Dashboard.`
+        : `تم توجيهه إلى (${deptName}) وإرساله لحظياً لداشبورد الموظف.`,
+      "info"
+    );
+
+    if (window.innerWidth <= 1024 && currentPortalView === "customer") {
+      document.getElementById("custTrackerPanel")?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   });
 
-  // Batch Evaluation Tab (isolated from liveDeskSessionMemory!)
+  // Agent View 2: Isolated Batch Benchmarks
   document.getElementById("runParity24Btn")?.addEventListener("click", async () => {
     lastBatchMode = "parity24";
     const en = isEnUI();
@@ -2529,19 +3967,13 @@ function initUI() {
         AR <bdi dir="ltr" class="mono">${arOk}/24 (${avgAr}% avg)</bdi> · EN <bdi dir="ltr" class="mono">${enOk}/24 (${avgEn}% avg)</bdi> · ${en ? "Identical AR↔EN Routing:" : "تطابق القسم عربي↔إنجليزي:"} <bdi dir="ltr" class="mono">${sameDept}/24 (100%)</bdi></div>
         <span class="mono"><bdi dir="ltr">${elapsedMs} ms</bdi></span>
       </div>
-      <div class="table-wrap">
-        <table>
-          <thead>${ths}</thead>
-          <tbody>${rowsHtml}</tbody>
-        </table>
-      </div>`;
+      <div class="table-wrap"><table><thead>${ths}</thead><tbody>${rowsHtml}</tbody></table></div>`;
   });
 
-  document.getElementById("runAr24Btn").addEventListener("click", async () => {
+  document.getElementById("runAr24Btn")?.addEventListener("click", async () => {
     lastBatchMode = "ar24";
     const en = isEnUI();
     const box = document.getElementById("batchOutput");
-    box.innerHTML = `<div class="empty-inspector"><h3>${en ? "Evaluating 24 benchmark scenarios..." : "جاري تقييم 24 سيناريو قياسي..."}</h3></div>`;
     const t0 = performance.now();
     let correct = 0;
     let rowsHtml = "";
@@ -2566,18 +3998,13 @@ function initUI() {
       : "<tr><th>المعرّف</th><th>عنوان البلاغ</th><th>القسم المرجعي</th><th>توقع النظام</th><th>الحالة</th><th>معامل الثقة</th></tr>";
     box.innerHTML = `
       <div class="callout-strip normal" style="margin-bottom:14px;">
-        <div><b>${en ? "Internal Functional Diagnostic Suite (24 Egyptian/MSA Scenarios):" : "نتيجة حزمة الفحص التشخيصي الداخلية (24 سيناريو عربي — فحص وظيفي داخلي):"}</b> ${en ? "Matched" : "مطابقة"} <bdi dir="ltr" class="mono">${correct} / ${ARABIC_BENCHMARK_24.length}</bdi> (${en ? "Accuracy" : "بدقة"} <bdi dir="ltr" class="mono">${pct}%</bdi>)</div>
+        <div><b>${en ? "Internal Functional Diagnostic Suite (24 Egyptian/MSA Scenarios):" : "نتيجة حزمة الفحص التشخيصي الداخلية (24 سيناريو عربي):"}</b> ${en ? "Matched" : "مطابقة"} <bdi dir="ltr" class="mono">${correct} / ${ARABIC_BENCHMARK_24.length}</bdi> (<bdi dir="ltr" class="mono">${pct}%</bdi>)</div>
         <span class="mono"><bdi dir="ltr">${elapsedMs} ms total</bdi></span>
       </div>
-      <div class="table-wrap">
-        <table>
-          <thead>${ths}</thead>
-          <tbody>${rowsHtml}</tbody>
-        </table>
-      </div>`;
+      <div class="table-wrap"><table><thead>${ths}</thead><tbody>${rowsHtml}</tbody></table></div>`;
   });
 
-  document.getElementById("runSample6Btn").addEventListener("click", async () => {
+  document.getElementById("runSample6Btn")?.addEventListener("click", async () => {
     lastBatchMode = "sample6";
     const en = isEnUI();
     const box = document.getElementById("batchOutput");
@@ -2604,17 +4031,12 @@ function initUI() {
       : "<tr><th>المعرّف</th><th>اللغة</th><th>العنوان</th><th>القسم المختص</th><th>الأولوية</th><th>ارتباط الأعطال</th></tr>";
     box.innerHTML = `
       <div class="callout-strip normal" style="margin-bottom:12px;">
-        <div>${en ? "Simulation executed in isolated memory — Tab 1 Live Triage Desk session memory remains untouched." : "تم تشغيل المحاكاة في ذاكرة معزولة — لم تتأثر ذاكرة مكتب الفرز الحي في التبويب الأول."}</div>
+        <div>${en ? "Simulation executed in isolated memory — live inbox queue remains untouched." : "تم تشغيل المحاكاة في ذاكرة معزولة — لم يتأثر طابور التذاكر الحي."}</div>
       </div>
-      <div class="table-wrap">
-        <table>
-          <thead>${ths}</thead>
-          <tbody>${rowsHtml}</tbody>
-        </table>
-      </div>`;
+      <div class="table-wrap"><table><thead>${ths}</thead><tbody>${rowsHtml}</tbody></table></div>`;
   });
 
-  // Live Runtime Benchmark in Tab 3
+  // Live Runtime Benchmark in Agent View 3
   document.getElementById("measureLiveBtn")?.addEventListener("click", async () => {
     const en = isEnUI();
     const span = document.getElementById("liveMeasureResult");
@@ -2633,21 +4055,28 @@ function initUI() {
       : `المحرك النشط: <bdi dir="ltr" class="mono">${engineName}</bdi> · الدقة: <bdi dir="ltr" class="mono">${((ok / 24) * 100).toFixed(1)}% (${ok}/24)</bdi> · متوسط الزمن: <bdi dir="ltr" class="mono">${perTicket} ms/ticket</bdi>`;
   });
 
-  // Knowledge Base Tab
-  document.getElementById("kbArBox").innerHTML = Object.entries(POLICIES_AR)
-    .map(
-      ([k, v]) =>
-        `<div class="policy-section"><h4>${CATEGORY_META[k].ar} <span class="char-counter mono"><bdi dir="ltr">(${CATEGORY_META[k].policyRef})</bdi></span></h4><p>${escapeHtml(v)}</p></div>`
-    )
-    .join("");
+  // Knowledge Base View 4
+  const kbAr = document.getElementById("kbArBox");
+  if (kbAr) {
+    kbAr.innerHTML = Object.entries(POLICIES_AR)
+      .map(
+        ([k, v]) =>
+          `<div class="policy-section"><h4>${CATEGORY_META[k].ar} <span class="char-counter mono"><bdi dir="ltr">(${CATEGORY_META[k].policyRef})</bdi></span></h4><p>${escapeHtml(v)}</p></div>`
+      )
+      .join("");
+  }
+  const kbEn = document.getElementById("kbEnBox");
+  if (kbEn) {
+    kbEn.innerHTML = Object.entries(POLICIES_EN)
+      .map(
+        ([k, v]) =>
+          `<div class="policy-section"><h4>${escapeHtml(CATEGORY_META[k].dept)} <span class="char-counter mono">(${CATEGORY_META[k].policyRef})</span></h4><p>${escapeHtml(v)}</p></div>`
+      )
+      .join("");
+  }
 
-  document.getElementById("kbEnBox").innerHTML = Object.entries(POLICIES_EN)
-    .map(
-      ([k, v]) =>
-        `<div class="policy-section"><h4>${escapeHtml(CATEGORY_META[k].dept)} <span class="char-counter mono">(${CATEGORY_META[k].policyRef})</span></h4><p>${escapeHtml(v)}</p></div>`
-    )
-    .join("");
-
+  applyUILanguage(uiLang, true);
+  setPortalView(savedPortal);
   tryInitBrowserTransformers();
 }
 

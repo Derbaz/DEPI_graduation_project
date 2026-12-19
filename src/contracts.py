@@ -66,15 +66,20 @@ class NLPPrediction:
 
 @dataclass
 class VisionResult:
-    """Output contract for Task 4 (Optional Package Damage CV & Error Screenshot OCR)."""
+    """Output contract for Task 4 (Package Damage CV, Spatial Bounding-Box Localization & Screenshot OCR)."""
 
     enabled: bool
     has_attachment: bool
-    attachment_type: str = "none"  # 'package_photo' | 'screenshot' | 'none'
+    attachment_type: str = "none"  # 'package_photo' | 'screenshot' | 'unrelated_photo' | 'none'
     is_package_damaged: bool | None = None
     damage_confidence: float | None = None
+    damage_severity_score: int = 0
+    damage_severity_tier: str = "NONE"  # 'NONE' | 'MINOR_COSMETIC' | 'MODERATE' | 'SEVERE_STRUCTURAL'
+    item_safety_assessment: str = "NOT_APPLICABLE"  # 'ITEM_SAFE' | 'COSMETIC_ONLY_ITEM_SAFE' | 'INSPECTION_REQUIRED' | 'ITEM_COMPROMISED'
+    affected_area_pct: float = 0.0
+    damage_regions: list[dict[str, Any]] = field(default_factory=list)
     extracted_ocr_text: str = ""
-    consistency_status: str = "not_applicable"  # 'consistent' | 'mismatch_review' | 'not_applicable'
+    consistency_status: str = "not_applicable"
 
 
 @dataclass

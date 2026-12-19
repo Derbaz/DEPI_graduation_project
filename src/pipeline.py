@@ -52,12 +52,13 @@ class SupportTriagePipeline:
             nlp_res.priority = PriorityLevel.CRITICAL
             reasons.append("تصعيد حرج (CRITICAL): رصد كود عطل سيرفر / توقف خدمة يتطلب تدخل فريق الهندسة")
 
-        # Step 3: Full 2x2 Multimodal Consistency Check (Neural Text Intent <-> Package Photo)
+        # Step 3: Full 2x2 Multimodal Consistency Check (Neural Text Intent <-> Package Photo + 4-Tier Severity)
         vision_res.consistency_status = self.vision.evaluate_multimodal_consistency(
             nlp_res.category,
             vision_res,
             normalized_text=nlp_res.normalized_text,
             damage_claim_intent=nlp_res.damage_claim_intent,
+            semantic_intent_id=nlp_res.semantic_intent_id,
         )
 
         # Step 4: Run Bilingual Policy RAG + Duplicate Outage Detection (Multimodal-Context Aware!)
@@ -72,7 +73,26 @@ class SupportTriagePipeline:
 
         if vision_res.consistency_status == "consistent":
             final_priority = PriorityLevel.CRITICAL
-            reasons.append("تطابق التلف البصري في الصورة مع شكوى العميل -> رفع الأولوية لقصوى (CRITICAL)")
+            reasons.append(
+                f"تطابق التلف الهيكلي في الصورة ({vision_res.damage_severity_score}%) مع شكوى العميل -> رفع الأولوية لقصوى (CRITICAL)"
+            )
+        elif vision_res.consistency_status == "consistent_moderate":
+            final_priority = PriorityLevel.HIGH
+            reasons.append(
+                f"انبعاج متوسط بجدار العبوة ({vision_res.damage_severity_score}%) -> توجيه بأولوية عالية (HIGH) لفحص سلامة المنتج"
+            )
+        elif vision_res.consistency_status == "cosmetic_damage_item_safe":
+            needs_review = False
+            final_priority = PriorityLevel.MEDIUM
+            reasons.append(
+                f"ضرر سطحي محدود بالعبوة الخارجية فقط ({vision_res.damage_severity_score}%) والمنتج الداخلي سليم غالباً -> توجيه متوازن (MEDIUM) دون تصعيد حرج"
+            )
+        elif vision_res.consistency_status == "cosmetic_box_inner_claim_review":
+            needs_review = True
+            final_priority = PriorityLevel.HIGH
+            reasons.append(
+                f"النص يفيد بكسر المنتج بينما الصورة تُظهر ضرراً سطحياً فقط بالعبوة ({vision_res.damage_severity_score}%) -> مراجعة بشرية"
+            )
         elif vision_res.consistency_status == "mismatch_review":
             needs_review = True
             final_priority = PriorityLevel.MEDIUM

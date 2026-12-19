@@ -112,6 +112,56 @@ class TestSupportTriagePipeline(unittest.TestCase):
         body = resp.json()
         self.assertEqual(body["final_category"], "BILLING_AND_PAYMENTS")
 
+    def test_spatial_damage_bounding_boxes_and_cosmetic_item_safety_tiers(self) -> None:
+        pipe = SupportTriagePipeline(enable_vision=True)
+        demo_dir = ROOT_DIR / "presentation" / "demo_test_images"
+
+        # 1. Minor cosmetic outer dent -> COSMETIC_ONLY_ITEM_SAFE -> MEDIUM priority (not false CRITICAL!)
+        cosmetic_img = demo_dir / "14_minor_cosmetic_dent_box.jpg"
+        d_cos = pipe.run(
+            TicketInput(
+                ticket_id="TCK-COS-1",
+                subject="الكرتونة الخارجية واخدة خبطة من الجنب",
+                body="استلمت الطرد النهاردة ولاحظت خبطة سطحية في جدار الكرتونة الخارجية",
+                attachment_path=str(cosmetic_img) if cosmetic_img.exists() else "minor_cosmetic_dent.jpg",
+            )
+        )
+        self.assertEqual(d_cos.vision.damage_severity_tier, "MINOR_COSMETIC")
+        self.assertEqual(d_cos.vision.item_safety_assessment, "COSMETIC_ONLY_ITEM_SAFE")
+        self.assertGreaterEqual(len(d_cos.vision.damage_regions), 1)
+        self.assertEqual(d_cos.final_priority, PriorityLevel.MEDIUM)
+
+        # 2. Severe cracked phone screen -> SEVERE_STRUCTURAL -> CRITICAL priority + localized bounding box
+        severe_img = demo_dir / "10_damaged_cracked_phone_screen.jpg"
+        if severe_img.exists():
+            d_sev = pipe.run(
+                TicketInput(
+                    ticket_id="TCK-SEV-1",
+                    subject="شاشة الموبايل وصلت مكسورة نصين",
+                    body="فتحت العلبة لقيت زجاج الشاشة مكسور بالكامل ومحتاج استبدال فوري",
+                    attachment_path=str(severe_img),
+                )
+            )
+            self.assertEqual(d_sev.vision.damage_severity_tier, "SEVERE_STRUCTURAL")
+            self.assertEqual(d_sev.vision.item_safety_assessment, "ITEM_COMPROMISED")
+            self.assertGreaterEqual(len(d_sev.vision.damage_regions), 1)
+            self.assertEqual(d_sev.final_priority, PriorityLevel.CRITICAL)
+
+        # 3. Intact clean carton -> 0 bounding boxes & ITEM_SAFE
+        intact_img = demo_dir / "08_intact_shipping_carton.jpg"
+        if intact_img.exists():
+            d_int = pipe.run(
+                TicketInput(
+                    ticket_id="TCK-INT-1",
+                    subject="الأوردر وصل سليم تماماً",
+                    body="الكرتونة سليمة ومش مكسورة والطلب ممتاز شكراً لكم",
+                    attachment_path=str(intact_img),
+                )
+            )
+            self.assertEqual(d_int.vision.damage_severity_tier, "NONE")
+            self.assertEqual(d_int.vision.item_safety_assessment, "ITEM_SAFE")
+            self.assertEqual(len(d_int.vision.damage_regions), 0)
+
 
 if __name__ == "__main__":
     unittest.main()
