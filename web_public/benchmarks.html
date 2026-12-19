@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مختبر تقييم النماذج والسياسات المعتمدة — TriageOS Benchmarks</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23059669' stroke-width='2'%3E%3Cline x1='18' y1='20' x2='18' y2='10'/%3E%3Cline x1='12' y1='20' x2='12' y2='4'/%3E%3Cline x1='6' y1='20' x2='6' y2='14'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./app.css?v=12" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="./benchmarks" class="brand">
+        <div class="brand-logo" style="background:var(--emerald);color:#fff;" aria-hidden="true">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+            <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+          </svg>
+        </div>
+        <div>
+          <span class="brand-text-title"><bdi dir="ltr">TriageOS</bdi> · <span data-i18n="bench_brand">مختبر النماذج والتقييم القياسي</span></span>
+          <span class="brand-text-sub" data-i18n="bench_sub">نتائج الاختبار الخارجي (43,491 تذكرة) · التطابق اللغوي · مرجع السياسات</span>
+        </div>
+      </a>
+
+      <div class="topbar-actions">
+        <a href="./dashboard" class="btn btn-sm" data-i18n="back_ops">← داشبورد الموظفين</a>
+        <a href="./" class="btn btn-sm" data-i18n="go_customer">موقع العميل ↗</a>
+        <button type="button" id="langToggleBtn" class="btn btn-sm"><span id="langLabel">English</span></button>
+        <button type="button" id="themeToggleBtn" class="btn btn-sm"><span id="themeLabel">داكن</span></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="ops-container" style="max-width:1260px;">
+    <div class="ops-subbar">
+      <div class="ops-view-tabs">
+        <button type="button" class="ops-tab active" data-bview="models" data-i18n="btab_models">أداء النماذج والتقييم (43.5K)</button>
+        <button type="button" class="ops-tab" data-bview="batch" data-i18n="btab_batch">اختبار التطابق الحي (24/24) ورصد الأعطال</button>
+        <button type="button" class="ops-tab" data-bview="policies" data-i18n="btab_policies">مرجع السياسات المعتمد (RAG)</button>
+      </div>
+    </div>
+
+    <!-- SECTION 1: MODELS & EXTERNAL HOLDOUT -->
+    <section id="bviewModels" class="detail-stack">
+      <div class="detail-card">
+        <div class="detail-card-head">
+          <span data-i18n="sec_runtime_title">1. المحركات المشغّلة فعلياً داخل المتصفح (In-Browser WebAssembly & Spatial Vision)</span>
+          <button type="button" id="measureSpeedBtn" class="btn btn-sm btn-accent" data-i18n="btn_measure">قياس سرعة ودقة المحرك الآن</button>
+        </div>
+        <div class="detail-card-body">
+          <div id="speedResultLine" style="margin-bottom:12px;font-weight:700;color:var(--emerald-fg);font-size:0.86rem;"></div>
+          <div class="table-box">
+            <table>
+              <thead>
+                <tr>
+                  <th data-i18n="th_sub">الوحدة</th>
+                  <th data-i18n="th_eng">المحرك الهندسي</th>
+                  <th data-i18n="th_acc">الدقة المعتمدة</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><b data-i18n="m1_name">التصنيف الدلالي ثنائي اللغة + حماية النفي</b></td>
+                  <td class="mono"><bdi dir="ltr">17-Prototype Semantic Engine + Trained Arabic LinearSVC (110 KB)</bdi></td>
+                  <td class="mono"><bdi dir="ltr">81.03% External Arabic (N=580) · 24/24 AR↔EN Parity</bdi></td>
+                </tr>
+                <tr>
+                  <td><b data-i18n="m2_name">فحص الطرود + التحديد المكاني للضرر وسلامة المنتج</b></td>
+                  <td class="mono"><bdi dir="ltr">Apple MobileViT-XXS ONNX (5.14 MB) + 3-Channel Spatial Locator</bdi></td>
+                  <td class="mono"><bdi dir="ltr">97.1% (34/35 Real Photos) + 4-Tier Safety &amp; Bounding Boxes</bdi></td>
+                </tr>
+                <tr>
+                  <td><b data-i18n="m3_name">الاستخراج الضوئي لنصوص الشاشات</b></td>
+                  <td class="mono"><bdi dir="ltr">Tesseract.js v5 (eng+ara)</bdi></td>
+                  <td class="mono"><bdi dir="ltr">Live Pixel OCR (Zero static text)</bdi></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-card-head">
+          <span data-i18n="sec_holdout_title">2. التقييم الخارجي المستقل بدون تسريب بيانات (N = 43,491 تذكرة · 6,391 اختبار معزول)</span>
+          <span class="badge badge-OK mono"><bdi dir="ltr">Zero-Leakage Holdout</bdi></span>
+        </div>
+        <div class="detail-card-body">
+          <div class="triage-metrics-4" style="margin-bottom:18px;">
+            <div class="tm-cell"><div class="tm-lbl" data-i18n="hk_1">إجمالي التذاكر الموحدة</div><div class="tm-val mono"><bdi dir="ltr">43,491</bdi></div></div>
+            <div class="tm-cell"><div class="tm-lbl" data-i18n="hk_2">دقة الإنجليزي / الإجمالي</div><div class="tm-val mono"><bdi dir="ltr">95.53% / 91.02%</bdi></div></div>
+            <div class="tm-cell"><div class="tm-lbl" data-i18n="hk_3">دقة العربي الخارجي (N=580)</div><div class="tm-val mono"><bdi dir="ltr">81.03%</bdi></div></div>
+            <div class="tm-cell"><div class="tm-lbl" data-i18n="hk_4">دقة XLM-RoBERTa ONNX</div><div class="tm-val mono"><bdi dir="ltr">90.78%</bdi></div></div>
+          </div>
+
+          <div class="table-box" dir="ltr">
+            <table>
+              <thead>
+                <tr>
+                  <th>Model / Independent Holdout Slice</th>
+                  <th>Accuracy</th>
+                  <th>Macro-F1</th>
+                  <th>95% Bootstrap CI</th>
+                  <th>CPU Latency</th>
+                </tr>
+              </thead>
+              <tbody class="mono">
+                <tr><td><bdi dir="ltr">Language-Routed Calibrated LinearSVC — Overall (N = 6,391)</bdi></td><td><b>91.02%</b></td><td><b>0.9066</b></td><td>[0.8995, 0.9137]</td><td>0.33 ms</td></tr>
+                <tr><td><bdi dir="ltr">↳ English Holdout — Bitext + Tobi (N = 4,903)</bdi></td><td><b>95.53%</b></td><td><b>0.9451</b></td><td>[0.9378, 0.9513]</td><td>0.31 ms</td></tr>
+                <tr><td><bdi dir="ltr">↳ Official External Arabic Holdout — Suplyd + ArBanking77 (N = 580)</bdi></td><td><b>81.03%</b></td><td><b>0.7448</b></td><td>[0.6961, 0.7981]</td><td>0.36 ms</td></tr>
+                <tr><td><bdi dir="ltr">XLM-RoBERTa-base Fine-Tuned (ONNX INT8 — EN/DE Holdout)</bdi></td><td><b>90.78%</b></td><td><b>0.9022</b></td><td>[0.8945, 0.9098]</td><td>34.50 ms</td></tr>
+                <tr><td><bdi dir="ltr">Logistic Regression (Class-Balanced — N = 6,391)</bdi></td><td>89.41%</td><td>0.8903</td><td>[0.8834, 0.8973]</td><td>0.29 ms</td></tr>
+                <tr><td><bdi dir="ltr">Majority Class Baseline</bdi></td><td>21.61%</td><td>0.0592</td><td>[0.0568, 0.0615]</td><td>0.03 ms</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="fig-grid-2">
+            <div class="fig-frame"><img src="./figures/01_category_and_priority_distribution.png" alt="Category Distribution" loading="lazy" /></div>
+            <div class="fig-frame"><img src="./figures/02_language_and_length_distribution.png" alt="Language Distribution" loading="lazy" /></div>
+            <div class="fig-frame"><img src="./figures/03_model_comparison_ci.png" alt="Model Comparison" loading="lazy" /></div>
+            <div class="fig-frame"><img src="./figures/04_confusion_and_calibration.png" alt="Confusion Matrix" loading="lazy" /></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: LIVE BATCH PARITY & OUTAGE CLUSTERING -->
+    <section id="bviewBatch" hidden>
+      <div class="detail-card">
+        <div class="detail-card-head">
+          <span data-i18n="batch_title">اختبارات التطابق اللغوي المزدوج ومحاكاة رصد الأعطال الجماعية (معزولة تماماً عن بيانات العملاء)</span>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" id="btnRunParity24" class="btn btn-sm btn-accent" data-i18n="btn_p24">اختبار 24 زوج (عربي ↔ إنجليزي)</button>
+            <button type="button" id="btnRunAr24" class="btn btn-sm" data-i18n="btn_ar24">فحص 24 سيناريو عربي</button>
+            <button type="button" id="btnRunCluster6" class="btn btn-sm" data-i18n="btn_c6">محاكاة تجميع الأعطال (6 تذاكر)</button>
+          </div>
+        </div>
+        <div class="detail-card-body" id="batchResultBox">
+          <p style="color:var(--text-soft);margin:0;" data-i18n="batch_hint">اضغط على أي حزمة اختبار بالأعلى لتشغيلها مباشرة وعرض جدول النتائج التفصيلي.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: APPROVED OPERATING POLICIES -->
+    <section id="bviewPolicies" hidden>
+      <div class="fig-grid-2" style="margin-top:0;">
+        <div class="detail-card" dir="rtl" style="text-align:right;">
+          <div class="detail-card-head"><span>السياسات التشغيلية المعتمدة (العربية)</span></div>
+          <div class="detail-card-body" id="policiesArContainer"></div>
+        </div>
+        <div class="detail-card" dir="ltr" style="text-align:left;">
+          <div class="detail-card-head"><span>Standard Operating Policies (English)</span></div>
+          <div class="detail-card-body" id="policiesEnContainer"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./benchmarks.v11.js?v=12"></script>
+</body>
+</html>

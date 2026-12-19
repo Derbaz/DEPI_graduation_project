@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>داشبورد عمليات الموظفين والفرز الذكي — TriageOS Staff</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230284c7' stroke-width='2'%3E%3Crect x='2' y='3' width='20' height='14' rx='2'/%3E%3Cline x1='8' y1='21' x2='16' y2='21'/%3E%3Cline x1='12' y1='17' x2='12' y2='21'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./app.css?v=12" />
+</head>
+<body>
+  <!-- CLEAN STAFF DASHBOARD TOP BAR -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="./dashboard" class="brand">
+        <div class="brand-logo ops" aria-hidden="true">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+            <rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
+          </svg>
+        </div>
+        <div>
+          <span class="brand-text-title"><bdi dir="ltr">TriageOS</bdi> · <span data-i18n="ops_brand">لوحة عمليات الموظفين</span></span>
+          <span class="brand-text-sub" data-i18n="ops_sub">إدارة التذاكر · الفحص المكاني للأضرار · التواصل مع العملاء</span>
+        </div>
+      </a>
+
+      <div class="topbar-actions">
+        <a href="./benchmarks" class="btn btn-sm" data-i18n="link_benchmarks">مختبر النماذج والسياسات ↗</a>
+        <div id="staffUserChip" class="user-chip" hidden>
+          <span id="staffAvatar" class="user-avatar-sm">م</span>
+          <span id="staffDisplayName"></span>
+        </div>
+        <button type="button" id="staffLogoutBtn" class="btn btn-sm" hidden data-i18n="btn_logout">خروج</button>
+        <button type="button" id="langToggleBtn" class="btn btn-sm"><span id="langLabel">English</span></button>
+        <button type="button" id="themeToggleBtn" class="btn btn-sm"><span id="themeLabel">داكن</span></button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 1: EMPLOYEE / STAFF SIGN-IN SCREEN                               -->
+  <!-- ===================================================================== -->
+  <section id="staffAuthView" class="auth-shell">
+    <div class="auth-card">
+      <div class="auth-head">
+        <div class="auth-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+        </div>
+        <h1 class="auth-title" data-i18n="staff_login_title">دخول موظفي الدعم والعمليات</h1>
+        <p class="auth-desc" data-i18n="staff_login_desc">سجّل الدخول للوصول إلى صندوق شكاوى العملاء، بيانات التواصل، وأدوات الفحص البصري الذكي</p>
+      </div>
+
+      <form id="staffLoginForm">
+        <div class="form-group">
+          <label class="form-label" for="staffNameInput" data-i18n="lbl_staff_name">اسم الموظف</label>
+          <input type="text" id="staffNameInput" class="input" dir="auto" value="م. عبدالله درباس" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="staffEmailInput" data-i18n="lbl_staff_email">البريد المؤسسي</label>
+          <input type="email" id="staffEmailInput" class="input mono" dir="ltr" value="agent@triageos.io" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="staffPassInput" data-i18n="lbl_staff_pass">رمز الدخول</label>
+          <input type="password" id="staffPassInput" class="input" dir="ltr" value="triage2026" required />
+        </div>
+        <button type="submit" class="btn btn-accent btn-block" data-i18n="btn_staff_enter">دخول لوحة العمليات</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 2: ORGANIZED EMPLOYEE OPERATIONS DASHBOARD                       -->
+  <!-- ===================================================================== -->
+  <main id="staffAppView" class="ops-container" hidden>
+    <!-- SUB-NAVIGATION & QUICK TOOLS -->
+    <div class="ops-subbar">
+      <div class="ops-view-tabs">
+        <button type="button" class="ops-tab active" data-oview="inbox">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="9" x2="17" y2="9"/><line x1="7" y1="13" x2="13" y2="13"/></svg>
+          <span data-i18n="tab_inbox">صندوق التذاكر الواردة</span>
+        </button>
+        <button type="button" class="ops-tab" data-oview="analytics">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          <span data-i18n="tab_analytics">تحليلات الأقسام ومستوى الخدمة (SLA)</span>
+        </button>
+      </div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" id="exportTicketsJsonBtn" class="btn btn-sm" data-i18n="btn_export">تصدير التقارير (JSON)</button>
+        <button type="button" id="resetDemoDataBtn" class="btn btn-sm" data-i18n="btn_reset_demo">إعادة ضبط بيانات العرض</button>
+      </div>
+    </div>
+
+    <!-- 4 CLEAN KPI CARDS -->
+    <div class="kpi-grid-4">
+      <button type="button" class="kpi-box active" data-kfilter="all">
+        <div class="kpi-box-lbl">
+          <span data-i18n="kpi_all">إجمالي التذاكر</span>
+          <span class="b-dot" style="background:var(--primary);"></span>
+        </div>
+        <div id="kpiAllNum" class="kpi-box-num mono">0</div>
+      </button>
+      <button type="button" class="kpi-box" data-kfilter="pending">
+        <div class="kpi-box-lbl">
+          <span data-i18n="kpi_pending">بانتظار رد الموظف</span>
+          <span class="b-dot" style="background:var(--amber-dot);"></span>
+        </div>
+        <div id="kpiPendingNum" class="kpi-box-num mono">0</div>
+      </button>
+      <button type="button" class="kpi-box" data-kfilter="critical">
+        <div class="kpi-box-lbl">
+          <span data-i18n="kpi_crit">أولوية حرجة (P0)</span>
+          <span class="b-dot" style="background:var(--red-dot);"></span>
+        </div>
+        <div id="kpiCritNum" class="kpi-box-num mono">0</div>
+      </button>
+      <button type="button" class="kpi-box" data-kfilter="resolved">
+        <div class="kpi-box-lbl">
+          <span data-i18n="kpi_resolved">تم الرد / الحل</span>
+          <span class="b-dot" style="background:var(--emerald);"></span>
+        </div>
+        <div id="kpiResolvedNum" class="kpi-box-num mono">0</div>
+      </button>
+    </div>
+
+    <!-- VIEW A: 2-COLUMN TICKET QUEUE & DETAIL WORKSPACE -->
+    <section id="oviewInbox" class="ops-grid">
+      <!-- LEFT/START: ORGANIZED QUEUE LIST -->
+      <aside class="queue-panel">
+        <div class="queue-head">
+          <input type="text" id="queueSearchInput" class="input" dir="auto" data-i18n-placeholder="ph_search_queue" placeholder="بحث بالاسم، الموبايل، الإيميل، رقم التذكرة..." style="padding:8px 12px;font-size:0.84rem;" />
+          <div class="filter-row" id="queueFilterBar">
+            <button type="button" class="flt-btn active" data-qflt="all" data-i18n="flt_all">الكل</button>
+            <button type="button" class="flt-btn" data-qflt="pending" data-i18n="flt_pending">قيد الانتظار</button>
+            <button type="button" class="flt-btn" data-qflt="critical" data-i18n="flt_crit">حرجة P0</button>
+            <button type="button" class="flt-btn" data-qflt="resolved" data-i18n="flt_resolved">تم الرد</button>
+          </div>
+        </div>
+        <div id="queueListContainer" class="queue-list"></div>
+      </aside>
+
+      <!-- RIGHT/END: CLEAN SELECTED TICKET WORKSPACE -->
+      <div id="ticketWorkspaceContainer" class="detail-stack"></div>
+    </section>
+
+    <!-- VIEW B: SLA & DEPARTMENT OPERATIONS OVERVIEW -->
+    <section id="oviewAnalytics" hidden>
+      <div id="analyticsContainer" class="detail-stack"></div>
+    </section>
+  </main>
+
+  <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+  <script type="module" src="./dashboard.v11.js?v=12"></script>
+</body>
+</html>
